@@ -31,6 +31,8 @@ Cocok untuk pengembangan maupun deployment web tanpa instalasi PHP, Composer, No
 
 ### Instalasi & Menjalankan Pertama Kali
 ```powershell
+git clone https://github.com/Dimassaputra5/BP.git
+cd BP
 .\start.ps1
 ```
 
