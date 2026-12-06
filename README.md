@@ -11,13 +11,13 @@ Aplikasi web dan desktop **Seminar and Conference Management System (SCMS)** unt
 
 ---
 
-## Opsi 1: Instalasi Aplikasi Desktop Windows (`.exe` — Offline Standalone)
+## Opsi 1: Instalasi Aplikasi Desktop Windows (`.exe` / `.msi` — Tauri Offline Standalone)
 
-Versi `.exe` dibangun otomatis melalui **GitHub Actions** (sudah menyertakan PHP 8.4 portable + SQLite, tidak perlu install Docker, XAMPP, atau MySQL).
+Versi desktop dibangun otomatis melalui **GitHub Actions** menggunakan **Tauri v2** (ringan, sudah menyertakan PHP 8.4 portable + SQLite, tidak perlu install Docker, XAMPP, atau MySQL).
 
 1. Buka tab **Actions** (atau **Releases**) pada repositori GitHub ini.
-2. Pilih workflow **Build Windows EXE** terbaru, lalu unduh artifact **`scms-fst-windows-exe`**.
-3. Ekstrak file ZIP dan jalankan installer **`SCMS-FST-Setup.exe`** (atau versi portabel **`SCMS-FST-Portable.exe`**).
+2. Pilih workflow **CI & Build Windows EXE (Tauri)** terbaru, lalu unduh artifact **`scms-fst-windows-tauri`**.
+3. Ekstrak file ZIP dan jalankan installer **`.exe` (NSIS)** atau **`.msi`**.
 4. Tunggu beberapa detik hingga server lokal siap, aplikasi akan terbuka otomatis.
 
 ---

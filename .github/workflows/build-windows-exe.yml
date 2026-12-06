@@ -1,4 +1,4 @@
-name: CI & Build Windows EXE
+name: CI & Build Windows EXE (Tauri)
 
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
           php artisan test
 
   build-windows-exe:
-    name: Build Windows EXE
+    name: Build Windows EXE (Tauri v2)
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: windows-latest
@@ -70,10 +70,18 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./desktop/src-tauri -> target"
+
       - name: Stage Laravel + Svelte production bundle
         shell: pwsh
         run: |
-          $stage = "desktop/resources/src"
+          $stage = "desktop/src-tauri/resources/src"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           robocopy src $stage /E /XD vendor node_modules tests public\build public\hot public\storage /XF .env | Out-Null
           if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
@@ -108,7 +116,7 @@ jobs:
         run: |
           $phpExe = (Get-Command php).Source
           $phpRoot = Split-Path $phpExe -Parent
-          $phpDest = "desktop/resources/php"
+          $phpDest = "desktop/src-tauri/resources/php"
           New-Item -ItemType Directory -Force -Path $phpDest | Out-Null
           robocopy $phpRoot $phpDest /E | Out-Null
           if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
@@ -130,25 +138,44 @@ jobs:
           date.timezone = Asia/Jakarta
           "@ | Set-Content "$phpDest/php.ini"
 
-      - name: Build Windows EXE with Electron Builder
+      - name: Generate Tauri application icons
         working-directory: desktop
+        shell: pwsh
         run: |
           npm install
-          npm run build:win
+          Add-Type -AssemblyName System.Drawing
+          $bmp = New-Object System.Drawing.Bitmap(512, 512)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.Clear([System.Drawing.Color]::FromArgb(255, 30, 58, 138))
+          $font = New-Object System.Drawing.Font("Segoe UI", 160, [System.Drawing.FontStyle]::Bold)
+          $brush = [System.Drawing.Brushes]::White
+          $sf = New-Object System.Drawing.StringFormat
+          $sf.Alignment = [System.Drawing.StringAlignment]::Center
+          $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
+          $g.DrawString("FST", $font, $brush, (New-Object System.Drawing.RectangleF(0, 0, 512, 512)), $sf)
+          $bmp.Save("app-icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose()
+          $bmp.Dispose()
+          npx tauri icon app-icon.png
+          Remove-Item app-icon.png -Force
+
+      - name: Build Windows EXE/MSI with Tauri v2
+        working-directory: desktop
+        run: npm run build:win
 
       - name: Upload Windows EXE Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: scms-fst-windows-exe
+          name: scms-fst-windows-tauri
           path: |
-            desktop/dist/SCMS-FST-Setup.exe
-            desktop/dist/SCMS-FST-Portable.exe
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
 
-      - name: Attach EXE to GitHub Release (on v* tags)
+      - name: Attach EXE/MSI to GitHub Release (on v* tags)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            desktop/dist/SCMS-FST-Setup.exe
-            desktop/dist/SCMS-FST-Portable.exe
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/msi/*.msi

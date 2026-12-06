@@ -42,8 +42,9 @@ src/bootstrap/cache/*.php
 src/database/*.sqlite
 src/.phpunit.result.cache
 
-# Desktop build & staged runtime
+# Desktop build & staged runtime (Tauri)
 desktop/node_modules/
-desktop/dist/
-desktop/resources/php/
-desktop/resources/src/
+desktop/src-tauri/target/
+desktop/src-tauri/resources/php/
+desktop/src-tauri/resources/src/
+desktop/src-tauri/icons/

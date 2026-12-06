@@ -1,45 +1,13 @@
 {
   "name": "scms-fst-desktop",
   "version": "1.0.0",
-  "description": "SCMS Fakultas Sains dan Teknologi — Offline Standalone Windows App",
-  "main": "main.js",
+  "description": "SCMS Fakultas Sains dan Teknologi — Offline Standalone Windows App (Tauri v2)",
+  "private": true,
   "scripts": {
-    "start": "electron .",
-    "build:win": "electron-builder --win nsis portable --x64"
+    "tauri": "tauri",
+    "build:win": "tauri build"
   },
   "devDependencies": {
-    "electron": "^35.0.0",
-    "electron-builder": "^25.1.8"
-  },
-  "build": {
-    "appId": "id.ac.fst.scms",
-    "productName": "SCMS FST",
-    "directories": {
-      "output": "dist"
-    },
-    "extraResources": [
-      {
-        "from": "resources/php",
-        "to": "php"
-      },
-      {
-        "from": "resources/src",
-        "to": "src"
-      }
-    ],
-    "win": {
-      "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "artifactName": "SCMS-FST-Setup.exe"
-    },
-    "portable": {
-      "artifactName": "SCMS-FST-Portable.exe"
-    }
+    "@tauri-apps/cli": "^2.4.0"
   }
 }
