@@ -1,0 +1,49 @@
+# Ignore all Markdown files except root README.md
+*.md
+!README.md
+
+# Ignore local documents & tool lockfiles
+*.pdf
+.mineru-service.lock
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment files
+.env
+src/.env
+src/.env.backup
+src/.env.production
+
+# Laravel / PHP dependencies & generated artifacts
+src/vendor/
+src/node_modules/
+src/public/build/
+src/public/hot
+src/public/storage
+src/storage/*.key
+src/storage/logs/*
+!src/storage/logs/.gitignore
+src/storage/framework/cache/data/*
+!src/storage/framework/cache/data/.gitignore
+src/storage/framework/sessions/*
+!src/storage/framework/sessions/.gitignore
+src/storage/framework/views/*
+!src/storage/framework/views/.gitignore
+src/storage/app/private/*
+src/storage/app/public/*
+src/bootstrap/cache/*.php
+src/database/*.sqlite
+src/.phpunit.result.cache
+
+# Desktop build & staged runtime
+desktop/node_modules/
+desktop/dist/
+desktop/resources/php/
+desktop/resources/src/

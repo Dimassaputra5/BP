@@ -1,0 +1,130 @@
+@import 'tailwindcss';
+
+@source '../**/*.svelte';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --color-canvas: #f8fafc;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #f1f5f9;
+    --color-brand: #4338ca;
+    --color-brand-hover: #3730a3;
+    --color-brand-deep: #1e1b4b;
+    --color-brand-tint: #eef2ff;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        accent-color: #4338ca;
+    }
+
+    body {
+        font-family: var(--font-sans);
+        background-color: var(--color-canvas);
+        color: #1e293b;
+        caret-color: #4338ca;
+        text-rendering: optimizeLegibility;
+    }
+
+    h1, h2, h3, h4 {
+        font-family: var(--font-display);
+        text-wrap: balance;
+        letter-spacing: -0.02em;
+    }
+
+    p {
+        text-wrap: pretty;
+    }
+
+    ::selection {
+        background-color: #e0e7ff;
+        color: #1e1b4b;
+    }
+
+    /* Accessible, consistent keyboard focus indicator across all interactive elements */
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid #4338ca;
+        outline-offset: 2px;
+    }
+
+    /* Subtle themed scrollbars */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+        *, *::before, *::after {
+            transition-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+        }
+    }
+}
+
+@layer components {
+    .scms-input {
+        @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed;
+    }
+
+    .scms-card {
+        @apply bg-white rounded-2xl border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+    }
+
+    .scms-btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(30,27,75,0.18)] transition-colors hover:bg-indigo-800 active:bg-indigo-900 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer;
+    }
+
+    .scms-btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:border-slate-400 active:bg-slate-100 disabled:opacity-60 cursor-pointer;
+    }
+
+    .scms-label {
+        @apply block text-sm font-medium text-slate-700 mb-1.5;
+    }
+
+    .scms-table {
+        @apply w-full text-sm text-left border-collapse;
+    }
+
+    .scms-table thead {
+        @apply bg-slate-50/90 text-xs font-semibold uppercase tracking-wide text-slate-600 border-y border-slate-200;
+    }
+
+    .scms-table th {
+        @apply py-3 px-4 first:pl-5 last:pr-5 whitespace-nowrap;
+    }
+
+    .scms-table tbody {
+        @apply divide-y divide-slate-100;
+    }
+
+    .scms-table tbody tr {
+        @apply transition-colors hover:bg-slate-50/70;
+    }
+
+    .scms-table td {
+        @apply py-3.5 px-4 first:pl-5 last:pr-5 align-middle;
+    }
+}
