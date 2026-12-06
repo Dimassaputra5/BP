@@ -34,19 +34,19 @@ jobs:
           cache: npm
           cache-dependency-path: src/package-lock.json
 
-      - name: Install dependencies & run feature tests
+      - name: Build Svelte + Vite assets
+        working-directory: src
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install PHP dependencies & run feature tests
         working-directory: src
         run: |
           cp .env.example .env
           composer install --no-interaction --prefer-dist
           php artisan key:generate --force
           php artisan test
-
-      - name: Verify Svelte + Vite production build
-        working-directory: src
-        run: |
-          npm ci
-          npm run build
 
   build-windows-exe:
     name: Build Windows EXE
