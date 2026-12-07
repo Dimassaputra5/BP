@@ -50,17 +50,17 @@ class ExcelExportService
         foreach ($registrations as $reg) {
             $sheet->fromArray([
                 $index++,
-                $reg->registration_code,
-                $reg->event?->title ?? '-',
-                $reg->user?->name ?? '-',
-                $reg->user?->nim_nip ?? '-',
-                $reg->user?->email ?? '-',
-                $reg->user?->phone ?? '-',
-                $reg->user?->institution ?? '-',
+                $this->sanitizeCell($reg->registration_code),
+                $this->sanitizeCell($reg->event?->title),
+                $this->sanitizeCell($reg->user?->name),
+                $this->sanitizeCell($reg->user?->nim_nip),
+                $this->sanitizeCell($reg->user?->email),
+                $this->sanitizeCell($reg->user?->phone),
+                $this->sanitizeCell($reg->user?->institution),
                 strtoupper($reg->registration_status),
                 strtoupper($reg->attendance_status),
                 strtoupper($reg->payment?->payment_status ?? 'unpaid'),
-                $reg->certificate?->certificate_number ?? '-',
+                $this->sanitizeCell($reg->certificate?->certificate_number),
                 $reg->registered_at?->format('Y-m-d H:i') ?? '-',
             ], null, 'A'.$row);
             $row++;
@@ -82,5 +82,18 @@ class ExcelExportService
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
             'Cache-Control' => 'max-age=0',
         ]);
+    }
+
+    private function sanitizeCell(?string $value): string
+    {
+        if ($value === null || $value === '') {
+            return '-';
+        }
+
+        if ($value !== '-' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

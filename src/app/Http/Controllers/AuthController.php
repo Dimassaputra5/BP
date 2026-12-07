@@ -68,6 +68,7 @@ class AuthController extends Controller
         ]);
 
         Auth::login($user);
+        $request->session()->regenerate();
 
         return redirect()->route('participant.dashboard')
             ->with('success', 'Registrasi akun berhasil. Selamat datang!');

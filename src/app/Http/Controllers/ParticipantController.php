@@ -36,6 +36,12 @@ class ParticipantController extends Controller
             ->latest('registered_at')
             ->paginate(10);
 
+        $registrations->getCollection()->each(function (Registration $reg) use ($user) {
+            if ($reg->event && ! $user->isAdmin() && $reg->registration_status !== 'approved') {
+                $reg->event->makeHidden(['meeting_url']);
+            }
+        });
+
         $unreadCount = Notification::where('user_id', $user->id)->where('is_read', false)->count();
 
         return Inertia::render('Participant/Dashboard', compact('registrations', 'unreadCount'));

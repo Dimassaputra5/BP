@@ -99,6 +99,7 @@ class HomeController extends Controller
     {
         $certificate = Certificate::with([
             'registration.user:id,name,nim_nip,institution',
+            'registration.event:id,category_id,title,slug,start_date,location',
             'registration.event.category',
         ])
             ->where('verification_token', $token)
