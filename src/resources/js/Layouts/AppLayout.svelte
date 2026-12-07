@@ -250,7 +250,7 @@
                     aria-current={currentPath.startsWith('admin/registrations') ? 'page' : undefined}
                     class="px-3 py-1.5 rounded-lg transition-colors {currentPath.startsWith('admin/registrations') ? 'bg-white/15 text-white font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/10'}"
                 >
-                    {t('registrations')} &amp; Verifikasi
+                    {t('registrations_and_verify')}
                 </Link>
                 <a
                     href="/admin/export/participants"
