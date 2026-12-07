@@ -106,7 +106,6 @@ jobs:
           New-Item -ItemType File -Force -Path database/database.sqlite | Out-Null
           php artisan key:generate --force
           php artisan migrate:fresh --seed --force
-          php artisan storage:link --force
           php artisan route:cache
           php artisan view:cache
           Pop-Location
@@ -163,13 +162,22 @@ jobs:
         working-directory: desktop
         run: npm run build:win
 
+      - name: Rename release installers
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop/release | Out-Null
+          $nsis = Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
+          $msi = Get-ChildItem desktop/src-tauri/target/release/bundle/msi/*.msi | Select-Object -First 1
+          Copy-Item $nsis.FullName "desktop/release/SCMS-FST-Windows-Setup.exe" -Force
+          Copy-Item $msi.FullName "desktop/release/SCMS-FST-Windows.msi" -Force
+
       - name: Upload Windows EXE Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: scms-fst-windows-tauri
           path: |
-            desktop/src-tauri/target/release/bundle/nsis/*.exe
-            desktop/src-tauri/target/release/bundle/msi/*.msi
+            desktop/release/SCMS-FST-Windows-Setup.exe
+            desktop/release/SCMS-FST-Windows.msi
           if-no-files-found: error
 
       - name: Attach EXE/MSI to GitHub Release (on v* tags)
@@ -177,5 +185,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            desktop/src-tauri/target/release/bundle/nsis/*.exe
-            desktop/src-tauri/target/release/bundle/msi/*.msi
+            desktop/release/SCMS-FST-Windows-Setup.exe
+            desktop/release/SCMS-FST-Windows.msi

@@ -44,6 +44,7 @@ src/.phpunit.result.cache
 
 # Desktop build & staged runtime (Tauri)
 desktop/node_modules/
+desktop/release/
 desktop/src-tauri/target/
 desktop/src-tauri/resources/php/
 desktop/src-tauri/resources/src/

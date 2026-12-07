@@ -17,6 +17,17 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 struct PhpServer(Mutex<Option<Child>>);
 
+fn strip_verbatim(path: PathBuf) -> PathBuf {
+    let s = path.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else if let Some(rest) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path
+    }
+}
+
 fn find_free_port() -> u16 {
     TcpListener::bind("127.0.0.1:0")
         .expect("failed to bind local port")
@@ -76,10 +87,10 @@ fn main() {
     let app = tauri::Builder::default()
         .manage(PhpServer(Mutex::new(None)))
         .setup(|app| {
-            let resource_dir = app.path().resource_dir()?.join("resources");
+            let resource_dir = strip_verbatim(app.path().resource_dir()?.join("resources"));
             let php_dir = resource_dir.join("php");
             let src_dir = resource_dir.join("src");
-            let app_data_dir = app.path().app_data_dir()?;
+            let app_data_dir = strip_verbatim(app.path().app_data_dir()?);
 
             let (db_file, storage_dir) = prepare_writable_runtime(&src_dir, &app_data_dir)?;
             let port = find_free_port();
@@ -88,12 +99,15 @@ fn main() {
 
             let php_exe = php_dir.join("php.exe");
             let php_ini = php_dir.join("php.ini");
+            let php_ext = php_dir.join("ext");
             let public_dir = src_dir.join("public");
 
             let mut cmd = Command::new(&php_exe);
             cmd.current_dir(&src_dir)
                 .arg("-c")
                 .arg(&php_ini)
+                .arg("-d")
+                .arg(format!("extension_dir={}", php_ext.display()))
                 .arg("-S")
                 .arg(&addr)
                 .arg("-t")
