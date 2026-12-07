@@ -146,7 +146,6 @@ jobs:
           php artisan key:generate --force
           php artisan migrate:fresh --seed --force
           php artisan route:cache
-          php artisan view:cache
           Pop-Location
 
       - name: Bundle slimmed portable PHP 8.4 runtime
@@ -158,9 +157,15 @@ jobs:
           $extDest = "$phpDest/ext"
           New-Item -ItemType Directory -Force -Path $extDest | Out-Null
 
-          # Copy only php.exe, core DLLs, and required extensions
+          # Copy only php.exe, core DLLs, VC++ runtime DLLs, and required extensions
           Copy-Item "$phpRoot/php.exe" $phpDest -Force
           Get-ChildItem "$phpRoot/*.dll" | Copy-Item -Destination $phpDest -Force
+          foreach ($vcDll in @("vcruntime140.dll", "vcruntime140_1.dll")) {
+            $sysDll = Join-Path "$env:SystemRoot\System32" $vcDll
+            if (Test-Path $sysDll) {
+              Copy-Item $sysDll $phpDest -Force
+            }
+          }
 
           $neededExts = @(
             "php_pdo_sqlite.dll",
@@ -170,7 +175,8 @@ jobs:
             "php_gd.dll",
             "php_zip.dll",
             "php_intl.dll",
-            "php_fileinfo.dll"
+            "php_fileinfo.dll",
+            "php_opcache.dll"
           )
           foreach ($ext in $neededExts) {
             $srcExt = Join-Path "$phpRoot/ext" $ext
@@ -189,6 +195,10 @@ jobs:
           extension=zip
           extension=intl
           extension=fileinfo
+          zend_extension=opcache
+          opcache.enable=1
+          opcache.enable_cli=1
+          opcache.validate_timestamps=0
           upload_max_filesize = 20M
           post_max_size = 25M
           memory_limit = 512M
@@ -214,6 +224,11 @@ jobs:
           if ($msi) {
             Copy-Item $msi.FullName "desktop/release/SCMS-FST-Windows.msi" -Force
           }
+          $checksumLines = Get-ChildItem desktop/release -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | Sort-Object Name | ForEach-Object {
+            $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          }
+          $checksumLines | Set-Content "desktop/release/SHA256SUMS.txt" -Encoding ascii
 
       - name: Upload Windows EXE Artifacts
         uses: actions/upload-artifact@v4
