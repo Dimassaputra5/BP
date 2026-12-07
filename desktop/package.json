@@ -1,6 +1,6 @@
 {
   "name": "scms-fst-desktop",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "SCMS Fakultas Sains dan Teknologi — Offline Standalone Windows App (Tauri v2)",
   "private": true,
   "scripts": {

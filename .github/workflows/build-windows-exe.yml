@@ -111,7 +111,9 @@ jobs:
           cache-on-failure: true
 
       - name: Install prebuilt Tauri CLI (no Node.js needed)
-        uses: taiki-e/install-action@tauri-cli
+        uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli@2
 
       - name: Stage Laravel production bundle
         shell: pwsh
