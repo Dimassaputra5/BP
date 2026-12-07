@@ -581,4 +581,73 @@ class CoreFlowsTest extends TestCase
             ->post('/settings/check-update')
             ->assertSessionHas('updateStatus', fn ($s) => ($s['status'] ?? null) === 'up_to_date');
     }
+
+    public function test_quick_checkin_marks_approved_registration_attended_and_rejects_invalid(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-ci@fst.ac.id');
+        $participant = $this->makeUser('participant', 'peserta-ci@fst.ac.id');
+        $event = $this->makeEvent($admin, ['quota' => 10]);
+
+        $this->actingAs($participant)->post('/events/'.$event->id.'/register');
+        $reg = Registration::where('user_id', $participant->id)->firstOrFail();
+
+        // Pending registration cannot check in
+        $this->actingAs($admin)->post('/admin/registrations/check-in', [
+            'registration_code' => $reg->registration_code,
+        ])->assertSessionHas('error');
+
+        // Unknown code returns error
+        $this->actingAs($admin)->post('/admin/registrations/check-in', [
+            'registration_code' => 'REG-UNKNOWN',
+        ])->assertSessionHas('error');
+
+        // Approved registration can check in (case-insensitive)
+        $reg->update(['registration_status' => 'approved']);
+        $this->actingAs($admin)->post('/admin/registrations/check-in', [
+            'registration_code' => strtolower($reg->registration_code),
+        ])->assertSessionHas('success');
+
+        $this->assertSame('attended', $reg->fresh()->attendance_status);
+    }
+
+    public function test_participant_can_change_password_and_rejects_wrong_current_password(): void
+    {
+        $participant = $this->makeUser('participant', 'pw@fst.ac.id');
+
+        $this->actingAs($participant)->put('/profile/password', [
+            'current_password' => 'wrong-pass',
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertSessionHasErrors('current_password');
+
+        $this->actingAs($participant)->put('/profile/password', [
+            'current_password' => 'password123',
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertSessionHas('success');
+
+        $this->assertTrue(Hash::check('newpass123', $participant->fresh()->password));
+    }
+
+    public function test_admin_can_download_sqlite_backup_and_participant_is_forbidden(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-bak@fst.ac.id');
+        $participant = $this->makeUser('participant', 'peserta-bak@fst.ac.id');
+
+        $this->actingAs($participant)->get('/settings/backup-db')->assertForbidden();
+
+        $tmpDb = tempnam(sys_get_temp_dir(), 'scms_bak_');
+        file_put_contents($tmpDb, 'SQLite format 3');
+        $origDefault = config('database.default');
+        $origDb = config('database.connections.sqlite.database');
+
+        try {
+            config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $tmpDb]);
+            $response = $this->actingAs($admin)->get('/settings/backup-db')->assertOk();
+            $this->assertStringContainsString('.sqlite', (string) $response->headers->get('content-disposition'));
+        } finally {
+            config(['database.default' => $origDefault, 'database.connections.sqlite.database' => $origDb]);
+            @unlink($tmpDb);
+        }
+    }
 }
