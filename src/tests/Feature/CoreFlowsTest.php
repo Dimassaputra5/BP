@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
@@ -514,5 +515,70 @@ class CoreFlowsTest extends TestCase
             ->count();
 
         $this->assertSame(1, $count);
+    }
+
+    public function test_settings_page_and_admin_app_settings_persistence(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-set@fst.ac.id');
+        $participant = $this->makeUser('participant', 'peserta-set@fst.ac.id');
+        $settingsPath = storage_path('app/app_settings.json');
+        @unlink($settingsPath);
+
+        try {
+            $this->actingAs($participant)->get('/settings')->assertOk();
+
+            $this->actingAs($participant)->put('/settings/app', [
+                'app_name' => 'Hacked',
+                'institution_name' => 'Hacked',
+                'contact_email' => 'hack@fst.ac.id',
+                'auto_check_updates' => false,
+            ])->assertForbidden();
+
+            $this->actingAs($admin)->put('/settings/app', [
+                'app_name' => 'SCMS FST Custom',
+                'institution_name' => 'FST UIN',
+                'contact_email' => 'panitia@fst.ac.id',
+                'auto_check_updates' => false,
+            ])->assertSessionHas('success');
+
+            $this->assertFileExists($settingsPath);
+            $saved = json_decode((string) file_get_contents($settingsPath), true);
+            $this->assertSame('SCMS FST Custom', $saved['app_name']);
+            $this->assertFalse($saved['auto_check_updates']);
+        } finally {
+            @unlink($settingsPath);
+        }
+    }
+
+    public function test_settings_check_update_with_http_fake(): void
+    {
+        $user = $this->makeUser('participant', 'upd@fst.ac.id');
+
+        Http::fake([
+            'https://api.github.com/repos/Dimassaputra5/BP/releases/latest' => Http::sequence()
+                ->push([
+                    'tag_name' => 'v9.9.9',
+                    'html_url' => 'https://github.com/Dimassaputra5/BP/releases/tag/v9.9.9',
+                    'assets' => [
+                        [
+                            'name' => 'SCMS-FST-Windows-Setup.exe',
+                            'browser_download_url' => 'https://github.com/Dimassaputra5/BP/releases/download/v9.9.9/SCMS-FST-Windows-Setup.exe',
+                        ],
+                    ],
+                ], 200)
+                ->push([
+                    'tag_name' => 'v1.0.0',
+                    'html_url' => 'https://github.com/Dimassaputra5/BP/releases/tag/v1.0.0',
+                    'assets' => [],
+                ], 200),
+        ]);
+
+        $this->actingAs($user)
+            ->post('/settings/check-update')
+            ->assertSessionHas('updateStatus', fn ($s) => ($s['status'] ?? null) === 'update_available' && ($s['latest_version'] ?? null) === '9.9.9');
+
+        $this->actingAs($user)
+            ->post('/settings/check-update')
+            ->assertSessionHas('updateStatus', fn ($s) => ($s['status'] ?? null) === 'up_to_date');
     }
 }
