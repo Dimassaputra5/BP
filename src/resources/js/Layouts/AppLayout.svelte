@@ -26,6 +26,14 @@
     function closeMobile() {
         mobileOpen = false;
     }
+
+    function toggleTheme() {
+        if (typeof window === 'undefined') return;
+        const isDark = document.documentElement.classList.contains('dark');
+        const next = isDark ? 'light' : 'dark';
+        localStorage.setItem('scms_theme', next);
+        document.documentElement.classList.toggle('dark', next === 'dark');
+    }
 </script>
 
 <svelte:head>
@@ -115,7 +123,22 @@
                         {/if}
                     {/if}
 
-                    <div class="ml-2 flex items-center border border-slate-200 rounded-lg overflow-hidden text-xs font-semibold" role="group" aria-label="Pilih Bahasa">
+                    <div class="ml-2 flex items-center gap-2">
+                        <button
+                            type="button"
+                            onclick={toggleTheme}
+                            title={t('toggle_theme')}
+                            aria-label={t('toggle_theme')}
+                            class="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                        >
+                            <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                            </svg>
+                            <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                        </button>
+                        <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden text-xs font-semibold" role="group" aria-label="Pilih Bahasa">
                         <a
                             href="/locale/id"
                             aria-current={locale === 'id' ? 'true' : undefined}
@@ -130,6 +153,7 @@
                         >
                             EN
                         </a>
+                        </div>
                     </div>
 
                     <div class="ml-2 flex items-center gap-2 pl-2 border-l border-slate-200">

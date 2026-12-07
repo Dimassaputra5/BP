@@ -14,6 +14,8 @@
             var t = localStorage.getItem('scms_theme') || 'system';
             var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
             if (dark) document.documentElement.classList.add('dark');
+            var a = localStorage.getItem('scms_accent');
+            if (a && /^(indigo|emerald|amber|slate)$/.test(a)) document.documentElement.dataset.accent = a;
         })();
     </script>
 </head>

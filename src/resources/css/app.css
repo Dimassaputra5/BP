@@ -23,7 +23,24 @@
 @layer base {
     html {
         scroll-behavior: smooth;
-        accent-color: #4338ca;
+        accent-color: var(--scms-accent, #4338ca);
+        --scms-accent: #4338ca;
+        --scms-accent-hover: #3730a3;
+    }
+
+    html[data-accent="emerald"] {
+        --scms-accent: #047857;
+        --scms-accent-hover: #065f46;
+    }
+
+    html[data-accent="amber"] {
+        --scms-accent: #b45309;
+        --scms-accent-hover: #92400e;
+    }
+
+    html[data-accent="slate"] {
+        --scms-accent: #334155;
+        --scms-accent-hover: #1e293b;
     }
 
     body {
@@ -136,7 +153,12 @@
     }
 
     .scms-btn-primary {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(30,27,75,0.18)] transition-colors hover:bg-indigo-800 active:bg-indigo-900 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer;
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(30,27,75,0.18)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer;
+        background-color: var(--scms-accent, #4338ca);
+    }
+
+    .scms-btn-primary:hover:not(:disabled) {
+        background-color: var(--scms-accent-hover, #3730a3);
     }
 
     .scms-btn-secondary {
