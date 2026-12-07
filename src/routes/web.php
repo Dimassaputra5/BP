@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\SpeakerController as AdminSpeakerController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ParticipantController;
+use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Language Switcher (ID / EN)
@@ -47,6 +48,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profile', [ParticipantController::class, 'profile'])->name('participant.profile');
     Route::put('/profile', [ParticipantController::class, 'updateProfile'])->name('participant.profile.update');
+
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::post('/settings/check-update', [SettingsController::class, 'checkUpdate'])->name('settings.check-update');
+    Route::put('/settings/app', [SettingsController::class, 'updateApp'])->middleware('role:admin')->name('settings.app.update');
 });
 
 // Admin / Panitia Routes

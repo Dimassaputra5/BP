@@ -7,6 +7,7 @@
     const user = $derived($page.props.auth?.user ?? null);
     const locale = $derived($page.props.locale ?? 'id');
     const tr = $derived($page.props.translations ?? {});
+    const appBrand = $derived($page.props.appSettings?.app_name ?? tr.app_name ?? 'SCMS FST');
     const flash = $derived($page.props.flash ?? {});
     const errors = $derived($page.props.errors ?? {});
     const currentPath = $derived($page.props.currentPath ?? '');
@@ -28,7 +29,7 @@
 </script>
 
 <svelte:head>
-    <title>{title ? `${title} — ${t('app_name')}` : t('app_name')}</title>
+    <title>{title ? `${title} — ${appBrand}` : appBrand}</title>
 </svelte:head>
 
 <div class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
@@ -49,7 +50,7 @@
                     <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-700 text-white text-xs font-extrabold tracking-wider shadow-[0_1px_2px_rgba(30,27,75,0.2)]">
                         FST
                     </span>
-                    <span class="truncate">{t('app_name')}</span>
+                    <span class="truncate">{appBrand}</span>
                 </Link>
 
                 <nav aria-label="Navigasi Utama" class="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-medium">
@@ -90,6 +91,15 @@
                                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'}"
                         >
                             {t('profile')}
+                        </Link>
+                        <Link
+                            href="/settings"
+                            aria-current={currentPath === 'settings' ? 'page' : undefined}
+                            class="px-3 py-2 rounded-lg transition-colors {currentPath === 'settings'
+                                ? 'bg-indigo-50 text-indigo-700 font-semibold'
+                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'}"
+                        >
+                            {t('settings')}
                         </Link>
 
                         {#if user.role === 'admin'}

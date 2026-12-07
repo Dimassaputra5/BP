@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../**/*.svelte';
 @source '../**/*.blade.php';
 @source '../**/*.js';
@@ -30,6 +32,47 @@
         color: #1e293b;
         caret-color: #4338ca;
         text-rendering: optimizeLegibility;
+    }
+
+    html.dark body {
+        background-color: #0f172a;
+        color: #e2e8f0;
+    }
+
+    html.dark header,
+    html.dark footer {
+        background-color: #1e293b;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+
+    html.dark .scms-card {
+        background-color: #1e293b;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+
+    html.dark .scms-input {
+        background-color: #0f172a;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+    html.dark .scms-btn-secondary {
+        background-color: #334155;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+
+    html.dark .scms-table th {
+        background-color: #0f172a;
+        color: #cbd5e1;
+        border-color: #334155;
+    }
+
+    html.dark .scms-table td {
+        border-color: #334155;
+        color: #e2e8f0;
     }
 
     h1, h2, h3, h4 {

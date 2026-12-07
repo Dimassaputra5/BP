@@ -216,7 +216,9 @@ fn run_pending_migrations(
                 .env("SESSION_DRIVER", "file")
                 .env("CACHE_STORE", "file")
                 .env("MAIL_MAILER", "log")
-                .env("LARAVEL_STORAGE_PATH", &rt.storage_dir);
+                .env("LARAVEL_STORAGE_PATH", &rt.storage_dir)
+                .env("SCMS_APP_VERSION", CURRENT_VERSION)
+                .env("SCMS_DESKTOP_MODE", "1");
 
             #[cfg(target_os = "windows")]
             seed_cmd.creation_flags(CREATE_NO_WINDOW);
@@ -303,9 +305,18 @@ fn parse_sha256_for_asset(sums_text: &str, asset_name: &str) -> Option<String> {
 }
 
 #[cfg(target_os = "windows")]
-fn check_and_install_update(app_handle: AppHandle) {
+fn check_and_install_update(app_handle: AppHandle, storage_dir: PathBuf) {
     // Wait briefly so main UI loads first; silently no-op when offline.
     thread::sleep(Duration::from_secs(4));
+
+    let settings_path = storage_dir.join("app").join("app_settings.json");
+    if let Ok(raw) = fs::read_to_string(&settings_path) {
+        if let Ok(cfg) = serde_json::from_str::<Value>(&raw) {
+            if cfg.get("auto_check_updates").and_then(Value::as_bool) == Some(false) {
+                return;
+            }
+        }
+    }
 
     let mut curl = Command::new("curl.exe");
     curl.args([
@@ -440,7 +451,7 @@ fn check_and_install_update(app_handle: AppHandle) {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn check_and_install_update(_app_handle: AppHandle) {}
+fn check_and_install_update(_app_handle: AppHandle, _storage_dir: PathBuf) {}
 
 fn main() {
     let app = tauri::Builder::default()
@@ -487,7 +498,9 @@ fn main() {
                 .env("SESSION_DRIVER", "file")
                 .env("CACHE_STORE", "file")
                 .env("MAIL_MAILER", "log")
-                .env("LARAVEL_STORAGE_PATH", &rt.storage_dir);
+                .env("LARAVEL_STORAGE_PATH", &rt.storage_dir)
+                .env("SCMS_APP_VERSION", CURRENT_VERSION)
+                .env("SCMS_DESKTOP_MODE", "1");
 
             #[cfg(target_os = "windows")]
             cmd.creation_flags(CREATE_NO_WINDOW);
@@ -549,8 +562,9 @@ fn main() {
             });
 
             let update_handle = app.handle().clone();
+            let update_storage = rt.storage_dir.clone();
             thread::spawn(move || {
-                check_and_install_update(update_handle);
+                check_and_install_update(update_handle, update_storage);
             });
 
             Ok(())

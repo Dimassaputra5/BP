@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\SettingsController;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -36,9 +37,13 @@ class HandleInertiaRequests extends Middleware
             ],
             'locale' => $locale,
             'translations' => $translations,
+            'appSettings' => fn () => collect(SettingsController::readAppSettings())
+                ->only(['app_name', 'institution_name'])
+                ->all(),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'updateStatus' => fn () => $request->session()->get('updateStatus'),
             ],
             'currentPath' => $request->path(),
         ];
