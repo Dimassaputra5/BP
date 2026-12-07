@@ -239,6 +239,13 @@
                     {t('speakers')}
                 </Link>
                 <Link
+                    href="/admin/participants"
+                    aria-current={currentPath.startsWith('admin/participants') ? 'page' : undefined}
+                    class="px-3 py-1.5 rounded-lg transition-colors {currentPath.startsWith('admin/participants') ? 'bg-white/15 text-white font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/10'}"
+                >
+                    {t('participants') === 'participants' ? 'Peserta' : t('participants')}
+                </Link>
+                <Link
                     href="/admin/registrations"
                     aria-current={currentPath.startsWith('admin/registrations') ? 'page' : undefined}
                     class="px-3 py-1.5 rounded-lg transition-colors {currentPath.startsWith('admin/registrations') ? 'bg-white/15 text-white font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/10'}"

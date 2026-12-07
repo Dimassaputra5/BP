@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
+use App\Http\Controllers\Admin\ParticipantController as AdminParticipantController;
 use App\Http\Controllers\Admin\RegistrationController as AdminRegistrationController;
 use App\Http\Controllers\Admin\SpeakerController as AdminSpeakerController;
 use App\Http\Controllers\AuthController;
@@ -65,6 +66,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/speakers', [AdminSpeakerController::class, 'store'])->name('speakers.store');
     Route::put('/speakers/{speaker}', [AdminSpeakerController::class, 'update'])->name('speakers.update');
     Route::delete('/speakers/{speaker}', [AdminSpeakerController::class, 'destroy'])->name('speakers.destroy');
+
+    // Master Participants
+    Route::get('/participants', [AdminParticipantController::class, 'index'])->name('participants.index');
+    Route::post('/participants', [AdminParticipantController::class, 'store'])->name('participants.store');
+    Route::put('/participants/{user}', [AdminParticipantController::class, 'update'])->name('participants.update');
+    Route::delete('/participants/{user}', [AdminParticipantController::class, 'destroy'])->name('participants.destroy');
 
     // Events + Schedules (Rundown) + Committees
     Route::get('/events', [AdminEventController::class, 'index'])->name('events.index');
