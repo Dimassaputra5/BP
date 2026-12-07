@@ -51,7 +51,7 @@ class EventController extends Controller
         ]);
 
         return redirect()->route('admin.events.manage', $event)
-            ->with('success', 'Kegiatan berhasil dibuat. Silakan atur jadwal rundown & panitia.');
+            ->with('success', __('Kegiatan berhasil dibuat. Silakan atur jadwal rundown & panitia.'));
     }
 
     public function edit(Event $event): InertiaResponse
@@ -80,7 +80,7 @@ class EventController extends Controller
         }
 
         return redirect()->route('admin.events.index')
-            ->with('success', 'Data kegiatan berhasil diperbarui.');
+            ->with('success', __('Data kegiatan berhasil diperbarui.'));
     }
 
     public function destroy(Event $event): RedirectResponse
@@ -108,7 +108,7 @@ class EventController extends Controller
         }
 
         return redirect()->route('admin.events.index')
-            ->with('success', 'Kegiatan berhasil dihapus.');
+            ->with('success', __('Kegiatan berhasil dihapus.'));
     }
 
     public function manage(Event $event): InertiaResponse
@@ -137,14 +137,14 @@ class EventController extends Controller
             'sort_order' => $validated['sort_order'] ?? ($event->schedules()->count() + 1),
         ]);
 
-        return back()->with('success', 'Sesi jadwal/rundown berhasil ditambahkan.');
+        return back()->with('success', __('Sesi jadwal/rundown berhasil ditambahkan.'));
     }
 
     public function destroySchedule(EventSchedule $schedule): RedirectResponse
     {
         $schedule->delete();
 
-        return back()->with('success', 'Sesi jadwal berhasil dihapus.');
+        return back()->with('success', __('Sesi jadwal berhasil dihapus.'));
     }
 
     public function storeCommittee(Request $request, Event $event): RedirectResponse
@@ -157,14 +157,14 @@ class EventController extends Controller
 
         $event->committees()->create($validated);
 
-        return back()->with('success', 'Data panitia/moderator berhasil ditambahkan.');
+        return back()->with('success', __('Data panitia/moderator berhasil ditambahkan.'));
     }
 
     public function destroyCommittee(EventCommittee $committee): RedirectResponse
     {
         $committee->delete();
 
-        return back()->with('success', 'Data panitia/moderator berhasil dihapus.');
+        return back()->with('success', __('Data panitia/moderator berhasil dihapus.'));
     }
 
     private function validateEvent(Request $request): array

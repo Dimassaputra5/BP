@@ -41,7 +41,7 @@ class SpeakerController extends Controller
             'photo_url' => $photoUrl,
         ]);
 
-        return back()->with('success', 'Data narasumber berhasil ditambahkan.');
+        return back()->with('success', __('Data narasumber berhasil ditambahkan.'));
     }
 
     public function update(Request $request, Speaker $speaker): RedirectResponse
@@ -71,7 +71,7 @@ class SpeakerController extends Controller
             Storage::disk('public')->delete($oldPhoto);
         }
 
-        return back()->with('success', 'Data narasumber berhasil diperbarui.');
+        return back()->with('success', __('Data narasumber berhasil diperbarui.'));
     }
 
     public function destroy(Speaker $speaker): RedirectResponse
@@ -83,6 +83,6 @@ class SpeakerController extends Controller
             Storage::disk('public')->delete($photoUrl);
         }
 
-        return back()->with('success', 'Data narasumber berhasil dihapus.');
+        return back()->with('success', __('Data narasumber berhasil dihapus.'));
     }
 }

@@ -75,7 +75,7 @@ class RegistrationController extends Controller
             'type' => 'registration',
         ]);
 
-        return back()->with('success', 'Status pendaftaran dan kehadiran berhasil diperbarui.');
+        return back()->with('success', __('Status pendaftaran dan kehadiran berhasil diperbarui.'));
     }
 
     public function verifyPayment(Request $request, Payment $payment): RedirectResponse
@@ -110,7 +110,7 @@ class RegistrationController extends Controller
             ]);
         });
 
-        return back()->with('success', 'Status pembayaran berhasil diverifikasi.');
+        return back()->with('success', __('Status pembayaran berhasil diverifikasi.'));
     }
 
     public function reviewPaper(Request $request, Paper $paper): RedirectResponse
@@ -130,13 +130,13 @@ class RegistrationController extends Controller
             'type' => 'paper',
         ]);
 
-        return back()->with('success', 'Status review makalah berhasil diperbarui.');
+        return back()->with('success', __('Status review makalah berhasil diperbarui.'));
     }
 
     public function issueCertificate(Registration $registration): RedirectResponse
     {
         if ($registration->registration_status !== 'approved') {
-            return back()->with('error', 'Sertifikat hanya dapat diterbitkan untuk pendaftaran berstatus diterima (approved).');
+            return back()->with('error', __('Sertifikat hanya dapat diterbitkan untuk pendaftaran berstatus diterima (approved).'));
         }
 
         $certificate = DB::transaction(function () use ($registration) {

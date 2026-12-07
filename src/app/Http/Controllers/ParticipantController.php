@@ -52,7 +52,7 @@ class ParticipantController extends Controller
         $user = auth()->user();
 
         if (! in_array($event->status, ['published', 'ongoing'], true)) {
-            return back()->with('error', 'Pendaftaran kegiatan ini sudah ditutup.');
+            return back()->with('error', __('Pendaftaran kegiatan ini sudah ditutup.'));
         }
 
         $result = DB::transaction(function () use ($event, $user) {
@@ -106,7 +106,7 @@ class ParticipantController extends Controller
         }
 
         return redirect()->route('participant.dashboard')
-            ->with('success', 'Pendaftaran berhasil! Silakan pantau status verifikasi di dashboard Anda.');
+            ->with('success', __('Pendaftaran berhasil! Silakan pantau status verifikasi di dashboard Anda.'));
     }
 
     public function uploadPayment(Request $request, Registration $registration): RedirectResponse
@@ -116,11 +116,11 @@ class ParticipantController extends Controller
         $registration->loadMissing(['event', 'payment']);
 
         if (! $registration->event->isPaid()) {
-            return back()->with('error', 'Kegiatan ini gratis dan tidak memerlukan bukti pembayaran.');
+            return back()->with('error', __('Kegiatan ini gratis dan tidak memerlukan bukti pembayaran.'));
         }
 
         if ($registration->payment?->payment_status === 'verified') {
-            return back()->with('error', 'Pembayaran Anda sudah diverifikasi dan tidak dapat diubah lagi.');
+            return back()->with('error', __('Pembayaran Anda sudah diverifikasi dan tidak dapat diubah lagi.'));
         }
 
         $validated = $request->validate([
@@ -153,7 +153,7 @@ class ParticipantController extends Controller
             'type' => 'payment',
         ]);
 
-        return back()->with('success', 'Bukti pembayaran berhasil diunggah.');
+        return back()->with('success', __('Bukti pembayaran berhasil diunggah.'));
     }
 
     public function downloadPaymentProof(Payment $payment): StreamedResponse
@@ -173,7 +173,7 @@ class ParticipantController extends Controller
         abort_unless($registration->user_id === auth()->id(), 403);
 
         if (! $registration->event->isConference()) {
-            return back()->with('error', 'Upload makalah hanya berlaku untuk kegiatan bertipe Konferensi.');
+            return back()->with('error', __('Upload makalah hanya berlaku untuk kegiatan bertipe Konferensi.'));
         }
 
         $validated = $request->validate([
@@ -210,7 +210,7 @@ class ParticipantController extends Controller
             'type' => 'paper',
         ]);
 
-        return back()->with('success', 'Makalah ilmiah (PDF) berhasil diunggah.');
+        return back()->with('success', __('Makalah ilmiah (PDF) berhasil diunggah.'));
     }
 
     public function downloadPaper(Paper $paper): StreamedResponse
@@ -271,7 +271,7 @@ class ParticipantController extends Controller
             ->exists();
 
         if (! $isApproved) {
-            return back()->with('error', 'Hanya peserta terdaftar yang diterima yang dapat memberikan rating & komentar.');
+            return back()->with('error', __('Hanya peserta terdaftar yang diterima yang dapat memberikan rating & komentar.'));
         }
 
         $validated = $request->validate([
@@ -284,7 +284,7 @@ class ParticipantController extends Controller
             $validated
         );
 
-        return back()->with('success', 'Terima kasih! Rating dan ulasan Anda telah disimpan.');
+        return back()->with('success', __('Terima kasih! Rating dan ulasan Anda telah disimpan.'));
     }
 
     public function notifications(): InertiaResponse
@@ -323,6 +323,6 @@ class ParticipantController extends Controller
 
         $user->update($validated);
 
-        return back()->with('success', 'Profil peserta berhasil diperbarui.');
+        return back()->with('success', __('Profil peserta berhasil diperbarui.'));
     }
 }

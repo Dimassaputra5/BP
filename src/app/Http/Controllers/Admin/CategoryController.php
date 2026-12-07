@@ -34,7 +34,7 @@ class CategoryController extends Controller
             'description' => $validated['description'] ?? null,
         ]);
 
-        return back()->with('success', 'Kategori kegiatan berhasil ditambahkan.');
+        return back()->with('success', __('Kategori kegiatan berhasil ditambahkan.'));
     }
 
     public function update(Request $request, Category $category): RedirectResponse
@@ -47,17 +47,17 @@ class CategoryController extends Controller
 
         $category->update($validated);
 
-        return back()->with('success', 'Kategori kegiatan berhasil diperbarui.');
+        return back()->with('success', __('Kategori kegiatan berhasil diperbarui.'));
     }
 
     public function destroy(Category $category): RedirectResponse
     {
         if ($category->events()->exists()) {
-            return back()->with('error', 'Kategori masih digunakan oleh kegiatan aktif.');
+            return back()->with('error', __('Kategori masih digunakan oleh kegiatan aktif.'));
         }
 
         $category->delete();
 
-        return back()->with('success', 'Kategori kegiatan berhasil dihapus.');
+        return back()->with('success', __('Kategori kegiatan berhasil dihapus.'));
     }
 }

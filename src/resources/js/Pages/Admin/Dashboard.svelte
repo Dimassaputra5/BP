@@ -10,11 +10,11 @@
 <AppLayout title="Admin Dashboard">
     <div class="flex flex-wrap justify-between items-start sm:items-center gap-4 mb-7">
         <div>
-            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Dashboard Statistik Admin</h1>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">{tr.admin_dashboard_title ?? 'Dashboard Statistik Admin'}</h1>
             <p class="text-sm text-slate-600 mt-1">Ringkasan kegiatan, peserta, narasumber, dan laporan jumlah peserta per kegiatan.</p>
         </div>
         <div class="flex flex-wrap gap-2.5">
-            <Link href="/admin/events/create" class="scms-btn-primary py-2">+ Tambah Kegiatan</Link>
+            <Link href="/admin/events/create" class="scms-btn-primary py-2">+ {tr.create_event ?? 'Tambah Kegiatan'}</Link>
             <a
                 href="/admin/export/participants"
                 class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors"
@@ -26,7 +26,7 @@
 
     <section aria-label="Ringkasan Statistik" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div class="scms-card p-5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Total Kegiatan</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">{tr.total_events ?? 'Total Kegiatan'}</p>
             <p class="text-3xl font-extrabold text-indigo-800 mt-1.5 tabular-nums">{stats.events_count}</p>
         </div>
         <div class="scms-card p-5">
@@ -48,7 +48,7 @@
 
     <section class="scms-card overflow-hidden mb-8" aria-labelledby="reports-heading">
         <div class="px-5 sm:px-6 py-4 border-b border-slate-100">
-            <h2 id="reports-heading" class="text-lg font-bold text-slate-900">Laporan Jumlah Peserta per Kegiatan</h2>
+            <h2 id="reports-heading" class="text-lg font-bold text-slate-900">{tr.event_summary_report ?? 'Laporan Jumlah Peserta per Kegiatan'}</h2>
         </div>
 
         <div class="overflow-x-auto">

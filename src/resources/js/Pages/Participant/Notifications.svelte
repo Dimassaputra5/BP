@@ -15,7 +15,7 @@
 <AppLayout title={tr.notifications ?? 'Notifikasi'}>
     <div class="mb-6">
         <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">{tr.notifications ?? 'Notifikasi'}</h1>
-        <p class="text-sm text-slate-600 mt-1">Pembaruan status pendaftaran, pembayaran, makalah, dan sertifikat Anda.</p>
+        <p class="text-sm text-slate-600 mt-1">{tr.notifications_subtitle ?? 'Pembaruan status pendaftaran, pembayaran, makalah, dan sertifikat Anda.'}</p>
     </div>
 
     <div class="space-y-3">
@@ -42,13 +42,13 @@
                             onclick={() => markRead(notif.id)}
                             class="shrink-0 px-3.5 py-2 rounded-lg bg-indigo-700 text-white text-xs font-semibold hover:bg-indigo-800 transition-colors cursor-pointer"
                         >
-                            Tandai Dibaca
+                            {tr.mark_as_read ?? 'Tandai Dibaca'}
                         </button>
                     {/if}
                 </article>
             {/each}
         {:else}
-            <div class="scms-card p-10 text-center text-slate-600 text-sm">Belum ada notifikasi.</div>
+            <div class="scms-card p-10 text-center text-slate-600 text-sm">{tr.no_notifications ?? 'Belum ada notifikasi.'}</div>
         {/if}
     </div>
 
