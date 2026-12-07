@@ -4,14 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Event;
+use App\Models\Notification;
 use App\Models\Paper;
 use App\Models\Payment;
 use App\Models\Registration;
+use App\Models\Speaker;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class CoreFlowsTest extends TestCase
@@ -183,5 +186,242 @@ class CoreFlowsTest extends TestCase
             ->get('/admin/export/participants')
             ->assertOk()
             ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    public function test_admin_crud_and_active_category_deletion_guard(): void
+    {
+        Storage::fake('public');
+
+        $admin = $this->makeUser('admin', 'admin-crud@fst.ac.id');
+
+        // Category store & update
+        $this->actingAs($admin)->post('/admin/categories', [
+            'name_id' => 'Lokakarya',
+            'name_en' => 'Workshop',
+        ])->assertSessionHas('success');
+        $category = Category::where('name_id', 'Lokakarya')->firstOrFail();
+
+        $this->actingAs($admin)->put("/admin/categories/{$category->id}", [
+            'name_id' => 'Lokakarya FST',
+            'name_en' => 'FST Workshop',
+        ])->assertSessionHas('success');
+
+        // Event store with banner + reject meeting_url > 255 chars
+        $this->actingAs($admin)->post('/admin/events', [
+            'category_id' => $category->id,
+            'title' => 'Workshop Laravel 13',
+            'description' => 'Hands-on workshop.',
+            'event_type' => 'workshop',
+            'start_date' => now()->addDays(3)->format('Y-m-d H:i:s'),
+            'end_date' => now()->addDays(3)->addHours(3)->format('Y-m-d H:i:s'),
+            'location' => 'Lab Komputer FST',
+            'meeting_url' => 'https://meet.fst.ac.id/'.str_repeat('a', 250),
+            'registration_fee' => 0,
+            'quota' => 30,
+            'status' => 'published',
+        ])->assertSessionHasErrors('meeting_url');
+
+        $this->actingAs($admin)->post('/admin/events', [
+            'category_id' => $category->id,
+            'title' => 'Workshop Laravel 13',
+            'description' => 'Hands-on workshop.',
+            'event_type' => 'workshop',
+            'start_date' => now()->addDays(3)->format('Y-m-d H:i:s'),
+            'end_date' => now()->addDays(3)->addHours(3)->format('Y-m-d H:i:s'),
+            'location' => 'Lab Komputer FST',
+            'registration_fee' => 0,
+            'quota' => 30,
+            'status' => 'published',
+            'banner' => UploadedFile::fake()->image('banner1.jpg'),
+        ])->assertSessionHas('success');
+
+        $event = Event::where('title', 'Workshop Laravel 13')->firstOrFail();
+        $oldBanner = $event->banner_url;
+        Storage::disk('public')->assertExists($oldBanner);
+
+        // Active category cannot be deleted
+        $this->actingAs($admin)->delete("/admin/categories/{$category->id}")
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
+
+        // Speaker store, update (cleans old photo), and schedule/committee
+        $this->actingAs($admin)->post('/admin/speakers', [
+            'name' => 'Dr. Budi Santoso',
+            'institution' => 'FST',
+            'position' => 'Dosen',
+            'photo' => UploadedFile::fake()->image('sp1.jpg'),
+        ])->assertSessionHas('success');
+        $speaker = Speaker::where('name', 'Dr. Budi Santoso')->firstOrFail();
+        $oldPhoto = $speaker->photo_url;
+
+        $this->actingAs($admin)->put("/admin/speakers/{$speaker->id}", [
+            'name' => 'Prof. Budi Santoso',
+            'institution' => 'FST',
+            'position' => 'Guru Besar',
+            'photo' => UploadedFile::fake()->image('sp2.jpg'),
+        ])->assertSessionHas('success');
+        Storage::disk('public')->assertMissing($oldPhoto);
+
+        $this->actingAs($admin)->post("/admin/events/{$event->id}/schedules", [
+            'speaker_id' => $speaker->id,
+            'session_title' => 'Sesi Pembukaan',
+            'start_time' => now()->addDays(3)->format('Y-m-d H:i:s'),
+            'end_time' => now()->addDays(3)->addHour()->format('Y-m-d H:i:s'),
+        ])->assertSessionHas('success');
+
+        $this->actingAs($admin)->post("/admin/events/{$event->id}/committees", [
+            'name' => 'Siti Aminah',
+            'committee_role' => 'moderator',
+        ])->assertSessionHas('success');
+
+        // Delete event cleans banner, then category can be deleted
+        $this->actingAs($admin)->delete("/admin/events/{$event->id}")
+            ->assertSessionHas('success');
+        Storage::disk('public')->assertMissing($oldBanner);
+
+        $this->actingAs($admin)->delete("/admin/categories/{$category->id}")
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('categories', ['id' => $category->id]);
+    }
+
+    public function test_excel_export_sanitizes_formula_injection(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-xlsx@fst.ac.id');
+        $attacker = User::create([
+            'name' => '=HYPERLINK("http://evil.test","Click")',
+            'email' => 'attacker@fst.ac.id',
+            'password' => Hash::make('password123'),
+            'role' => 'participant',
+            'nim_nip' => '2201010011',
+            'phone' => '08123456789',
+            'institution' => '+SUM(A1:A2)',
+        ]);
+        $event = $this->makeEvent($admin, ['quota' => 10]);
+
+        $this->actingAs($attacker)->post('/events/'.$event->id.'/register');
+
+        $response = $this->actingAs($admin)->get('/admin/export/participants')->assertOk();
+        $content = $response->streamedContent();
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'scms_xlsx_');
+        file_put_contents($tmpFile, $content);
+        try {
+            $spreadsheet = IOFactory::load($tmpFile);
+            $sheet = $spreadsheet->getActiveSheet();
+            $this->assertSame('\'=HYPERLINK("http://evil.test","Click")', $sheet->getCell('D2')->getValue());
+            $this->assertSame('\'+SUM(A1:A2)', $sheet->getCell('H2')->getValue());
+        } finally {
+            @unlink($tmpFile);
+        }
+    }
+
+    public function test_meeting_url_hidden_on_dashboard_and_verify_certificate(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-priv@fst.ac.id');
+        $participant = $this->makeUser('participant', 'peserta-priv@fst.ac.id');
+        $event = $this->makeEvent($admin, [
+            'quota' => 10,
+            'is_online' => true,
+            'meeting_url' => 'https://meet.fst.ac.id/secret-dashboard-meet',
+        ]);
+
+        $this->actingAs($participant)->post('/events/'.$event->id.'/register');
+        $reg = Registration::where('user_id', $participant->id)->firstOrFail();
+
+        // Pending participant must not receive meeting_url in dashboard Inertia JSON
+        $this->actingAs($participant)->get('/dashboard')
+            ->assertOk()
+            ->assertDontSee('secret-dashboard-meet');
+
+        // Approve & issue certificate, then verify public certificate page hides meeting_url
+        $this->actingAs($admin)->patch("/admin/registrations/{$reg->id}/status", [
+            'registration_status' => 'approved',
+            'attendance_status' => 'attended',
+        ])->assertSessionHas('success');
+
+        $this->actingAs($admin)->post("/admin/registrations/{$reg->id}/certificate")
+            ->assertSessionHas('success');
+        $cert = $reg->certificate()->firstOrFail();
+
+        $this->get("/verify-certificate/{$cert->verification_token}")
+            ->assertOk()
+            ->assertDontSee('secret-dashboard-meet');
+    }
+
+    public function test_login_is_rate_limited_after_too_many_attempts(): void
+    {
+        $this->makeUser('participant', 'throttle@fst.ac.id');
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->post('/login', [
+                'email' => 'throttle@fst.ac.id',
+                'password' => 'wrong-password',
+            ])->assertStatus(302);
+        }
+
+        $this->post('/login', [
+            'email' => 'throttle@fst.ac.id',
+            'password' => 'wrong-password',
+        ])->assertStatus(429);
+    }
+
+    public function test_non_conference_rejects_paper_upload_and_free_event_rejects_payment_upload(): void
+    {
+        Storage::fake('local');
+
+        $admin = $this->makeUser('admin', 'admin-free@fst.ac.id');
+        $participant = $this->makeUser('participant', 'peserta-free@fst.ac.id');
+        $seminar = $this->makeEvent($admin, [
+            'event_type' => 'seminar',
+            'registration_fee' => 0,
+            'quota' => 10,
+        ]);
+
+        $this->actingAs($participant)->post('/events/'.$seminar->id.'/register');
+        $reg = Registration::where('user_id', $participant->id)->firstOrFail();
+
+        $this->actingAs($participant)->post("/registrations/{$reg->id}/payment", [
+            'proof_file' => UploadedFile::fake()->image('free.jpg'),
+        ])->assertSessionHas('error');
+
+        $this->actingAs($participant)->post("/registrations/{$reg->id}/paper", [
+            'title' => 'Should Fail',
+            'abstract' => 'Not a conference.',
+            'paper_file' => UploadedFile::fake()->create('paper.pdf', 50, 'application/pdf'),
+        ])->assertSessionHas('error');
+    }
+
+    public function test_update_status_preserves_rejection_reason_and_certificate_is_idempotent(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-idem@fst.ac.id');
+        $participant = $this->makeUser('participant', 'peserta-idem@fst.ac.id');
+        $event = $this->makeEvent($admin, ['quota' => 10]);
+
+        $this->actingAs($participant)->post('/events/'.$event->id.'/register');
+        $reg = Registration::where('user_id', $participant->id)->firstOrFail();
+
+        // Set rejection_reason first
+        $this->actingAs($admin)->patch("/admin/registrations/{$reg->id}/status", [
+            'registration_status' => 'rejected',
+            'attendance_status' => 'absent',
+            'rejection_reason' => 'Bukti transfer buram',
+        ])->assertSessionHas('success');
+
+        // Updating attendance without sending rejection_reason must preserve it
+        $this->actingAs($admin)->patch("/admin/registrations/{$reg->id}/status", [
+            'registration_status' => 'approved',
+            'attendance_status' => 'attended',
+        ])->assertSessionHas('success');
+
+        $this->assertSame('Bukti transfer buram', $reg->fresh()->rejection_reason);
+
+        // Issuing certificate twice must only create one certificate notification
+        $this->actingAs($admin)->post("/admin/registrations/{$reg->id}/certificate")->assertSessionHas('success');
+        $this->actingAs($admin)->post("/admin/registrations/{$reg->id}/certificate")->assertSessionHas('success');
+
+        $certNotifCount = Notification::where('user_id', $participant->id)
+            ->where('type', 'certificate')
+            ->count();
+        $this->assertSame(1, $certNotifCount);
     }
 }
