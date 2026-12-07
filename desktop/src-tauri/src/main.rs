@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use serde_json::Value;
 use std::fs;
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -7,13 +8,16 @@ use std::process::{Child, Command};
 use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
-use tauri::{Manager, RunEvent};
+use tauri::{AppHandle, Manager, RunEvent};
 
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
 
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+const GITHUB_RELEASES_API: &str = "https://api.github.com/repos/Dimassaputra5/BP/releases/latest";
+const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 struct PhpServer(Mutex<Option<Child>>);
 
@@ -83,6 +87,126 @@ fn wait_for_tcp(port: u16, retries: usize) -> bool {
     false
 }
 
+fn parse_semver(version: &str) -> Option<(u64, u64, u64)> {
+    let clean = version.trim().trim_start_matches('v').split('-').next()?;
+    let mut parts = clean.split('.');
+    let major = parts.next()?.parse().ok()?;
+    let minor = parts.next()?.parse().ok()?;
+    let patch = parts.next()?.parse().ok()?;
+    Some((major, minor, patch))
+}
+
+fn stop_php_server(app_handle: &AppHandle) {
+    if let Ok(mut guard) = app_handle.state::<PhpServer>().0.lock() {
+        if let Some(mut child) = guard.take() {
+            let _ = child.kill();
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn check_and_install_update(app_handle: AppHandle) {
+    // Wait briefly so main UI loads first; silently no-op when offline.
+    thread::sleep(Duration::from_secs(4));
+
+    let mut curl = Command::new("curl.exe");
+    curl.args([
+        "-fsSL",
+        "--max-time",
+        "6",
+        "-H",
+        "User-Agent: SCMS-FST-Desktop",
+        "-H",
+        "Accept: application/vnd.github+json",
+        GITHUB_RELEASES_API,
+    ])
+    .creation_flags(CREATE_NO_WINDOW);
+
+    let output = match curl.output() {
+        Ok(out) if out.status.success() => out,
+        _ => return,
+    };
+
+    let json: Value = match serde_json::from_slice(&output.stdout) {
+        Ok(v) => v,
+        Err(_) => return,
+    };
+
+    let latest_tag = match json.get("tag_name").and_then(Value::as_str) {
+        Some(t) => t,
+        None => return,
+    };
+
+    let (Some(remote_ver), Some(local_ver)) = (parse_semver(latest_tag), parse_semver(CURRENT_VERSION)) else {
+        return;
+    };
+
+    if remote_ver <= local_ver {
+        return;
+    }
+
+    let download_url = json
+        .get("assets")
+        .and_then(Value::as_array)
+        .and_then(|assets| {
+            assets.iter().find_map(|asset| {
+                let name = asset.get("name")?.as_str()?;
+                if name.ends_with(".exe") {
+                    asset.get("browser_download_url")?.as_str().map(String::from)
+                } else {
+                    None
+                }
+            })
+        });
+
+    let Some(download_url) = download_url else {
+        return;
+    };
+
+    let installer_path = std::env::temp_dir().join(format!("SCMS-FST-Update-{}.exe", latest_tag.trim_start_matches('v')));
+
+    let mut dl = Command::new("curl.exe");
+    dl.args([
+        "-fsSL",
+        "--max-time",
+        "120",
+        "-o",
+        &installer_path.to_string_lossy(),
+        &download_url,
+    ])
+    .creation_flags(CREATE_NO_WINDOW);
+
+    if !matches!(dl.status(), Ok(s) if s.success()) || !installer_path.exists() {
+        return;
+    }
+
+    // Confirm with user before closing app and launching the downloaded installer.
+    let ps_prompt = format!(
+        "Add-Type -AssemblyName PresentationFramework; \
+         $r = [System.Windows.MessageBox]::Show(\
+         'Versi terbaru {} tersedia (saat ini v{}). Install pembaruan sekarang?', \
+         'SCMS FST Auto-Update', \
+         [System.Windows.MessageBoxButton]::YesNo, \
+         [System.Windows.MessageBoxImage]::Information); \
+         if ($r -eq [System.Windows.MessageBoxResult]::Yes) {{ exit 0 }} else {{ exit 1 }}",
+        latest_tag, CURRENT_VERSION
+    );
+
+    let confirm = Command::new("powershell.exe")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_prompt])
+        .creation_flags(CREATE_NO_WINDOW)
+        .status();
+
+    if matches!(confirm, Ok(s) if s.success()) {
+        stop_php_server(&app_handle);
+        let _ = Command::new(&installer_path).spawn();
+        app_handle.exit(0);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn check_and_install_update(_app_handle: AppHandle) {}
+
 fn main() {
     let app = tauri::Builder::default()
         .manage(PhpServer(Mutex::new(None)))
@@ -126,15 +250,20 @@ fn main() {
             let child = cmd.spawn()?;
             *app.state::<PhpServer>().0.lock().unwrap() = Some(child);
 
-            let handle = app.handle().clone();
+            let nav_handle = app.handle().clone();
             thread::spawn(move || {
                 if wait_for_tcp(port, 75) {
-                    if let Some(window) = handle.get_webview_window("main") {
+                    if let Some(window) = nav_handle.get_webview_window("main") {
                         if let Ok(parsed) = url.parse() {
                             let _ = window.navigate(parsed);
                         }
                     }
                 }
+            });
+
+            let update_handle = app.handle().clone();
+            thread::spawn(move || {
+                check_and_install_update(update_handle);
             });
 
             Ok(())
@@ -144,11 +273,7 @@ fn main() {
 
     app.run(|app_handle, event| {
         if let RunEvent::Exit = event {
-            if let Ok(mut guard) = app_handle.state::<PhpServer>().0.lock() {
-                if let Some(mut child) = guard.take() {
-                    let _ = child.kill();
-                }
-            }
+            stop_php_server(app_handle);
         }
     });
 }

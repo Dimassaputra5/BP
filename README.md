@@ -19,6 +19,7 @@ Versi desktop dibangun otomatis melalui **GitHub Actions** menggunakan **Tauri v
 2. Pilih workflow **CI & Build Windows EXE (Tauri)** terbaru, lalu unduh artifact **`scms-fst-windows-tauri`**.
 3. Ekstrak file ZIP dan jalankan installer **`SCMS-FST-Windows-Setup.exe`** (NSIS) atau **`SCMS-FST-Windows.msi`**.
 4. Tunggu beberapa detik hingga server lokal siap, aplikasi akan terbuka otomatis.
+5. **Auto-Update (Online):** Jika terhubung ke internet, aplikasi otomatis mengecek **GitHub Releases** terbaru dan menawarkan pemasangan pembaruan sekali klik (tetap berjalan normal saat offline).
 
 ---
 
