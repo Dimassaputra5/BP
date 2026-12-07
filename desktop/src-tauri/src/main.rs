@@ -194,6 +194,34 @@ fn run_pending_migrations(
             let _ = log.write_all(&output.stderr);
         }
         if output.status.success() {
+            // Seed demo data automatically if users table is empty (e.g. upgrading from an unseeded DB).
+            let mut seed_cmd = Command::new(php_exe);
+            seed_cmd
+                .current_dir(src_dir)
+                .arg("-c")
+                .arg(php_ini)
+                .arg("-d")
+                .arg(format!("extension_dir={}", php_ext.display()))
+                .arg("-r")
+                .arg(
+                    "require 'vendor/autoload.php'; $app = require 'bootstrap/app.php'; \
+                     $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); \
+                     if (App\\Models\\User::count() === 0) { \
+                         Illuminate\\Support\\Facades\\Artisan::call('db:seed', ['--force' => true]); \
+                     }",
+                )
+                .env("APP_KEY", &rt.app_key)
+                .env("DB_CONNECTION", "sqlite")
+                .env("DB_DATABASE", &rt.db_file)
+                .env("SESSION_DRIVER", "file")
+                .env("CACHE_STORE", "file")
+                .env("MAIL_MAILER", "log")
+                .env("LARAVEL_STORAGE_PATH", &rt.storage_dir);
+
+            #[cfg(target_os = "windows")]
+            seed_cmd.creation_flags(CREATE_NO_WINDOW);
+
+            let _ = seed_cmd.output();
             let _ = fs::write(&version_file, CURRENT_VERSION);
         }
     }

@@ -139,14 +139,19 @@ jobs:
             -replace '^APP_ENV=.*', 'APP_ENV=production' `
             -replace '^APP_DEBUG=.*', 'APP_DEBUG=false' `
             -replace '^DB_CONNECTION=.*', 'DB_CONNECTION=sqlite' `
+            -replace '^DB_DATABASE=.*', '# DB_DATABASE=' `
             -replace '^SESSION_DRIVER=.*', 'SESSION_DRIVER=file' `
             -replace '^CACHE_STORE=.*', 'CACHE_STORE=file' `
             -replace '^MAIL_MAILER=.*', 'MAIL_MAILER=log' | Set-Content .env
 
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
           New-Item -ItemType File -Force -Path database/database.sqlite | Out-Null
+          $env:DB_DATABASE = (Resolve-Path database/database.sqlite).Path
           php artisan key:generate --force
           php artisan migrate:fresh --seed --force
+          if ((Get-Item database/database.sqlite).Length -eq 0) {
+            throw "Seeded database/database.sqlite is empty!"
+          }
           php artisan route:cache
           Pop-Location
 
