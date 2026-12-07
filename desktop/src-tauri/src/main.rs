@@ -497,6 +497,13 @@ fn main() {
 
             let nav_handle = app.handle().clone();
             let log_path_display = rt.log_file.display().to_string();
+            let rem_php = php_exe.clone();
+            let rem_ini = php_ini.clone();
+            let rem_ext = php_ext.clone();
+            let rem_src = src_dir.clone();
+            let rem_key = rt.app_key.clone();
+            let rem_db = rt.db_file.clone();
+            let rem_storage = rt.storage_dir.clone();
             thread::spawn(move || {
                 match wait_for_tcp_or_exit(port, &nav_handle, 75) {
                     Ok(()) => {
@@ -505,6 +512,27 @@ fn main() {
                                 let _ = window.navigate(parsed);
                             }
                         }
+                        // Run H-1 event reminders once in background after local server is ready.
+                        thread::spawn(move || {
+                            let mut rem_cmd = Command::new(&rem_php);
+                            rem_cmd
+                                .current_dir(&rem_src)
+                                .arg("-c")
+                                .arg(&rem_ini)
+                                .arg("-d")
+                                .arg(format!("extension_dir={}", rem_ext.display()))
+                                .args(["artisan", "scms:send-reminders"])
+                                .env("APP_KEY", &rem_key)
+                                .env("DB_CONNECTION", "sqlite")
+                                .env("DB_DATABASE", &rem_db)
+                                .env("SESSION_DRIVER", "file")
+                                .env("CACHE_STORE", "file")
+                                .env("MAIL_MAILER", "log")
+                                .env("LARAVEL_STORAGE_PATH", &rem_storage);
+                            #[cfg(target_os = "windows")]
+                            rem_cmd.creation_flags(CREATE_NO_WINDOW);
+                            let _ = rem_cmd.output();
+                        });
                     }
                     Err(err_msg) => {
                         if let Some(window) = nav_handle.get_webview_window("main") {
