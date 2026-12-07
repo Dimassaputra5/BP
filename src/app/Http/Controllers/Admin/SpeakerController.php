@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Speaker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -53,6 +54,8 @@ class SpeakerController extends Controller
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
+        $oldPhoto = $speaker->photo_url;
+
         if ($request->hasFile('photo')) {
             $speaker->photo_url = $request->file('photo')->store('speakers', 'public');
         }
@@ -64,12 +67,21 @@ class SpeakerController extends Controller
             'short_bio' => $validated['short_bio'] ?? null,
         ])->save();
 
+        if ($oldPhoto && $oldPhoto !== $speaker->photo_url) {
+            Storage::disk('public')->delete($oldPhoto);
+        }
+
         return back()->with('success', 'Data narasumber berhasil diperbarui.');
     }
 
     public function destroy(Speaker $speaker): RedirectResponse
     {
+        $photoUrl = $speaker->photo_url;
         $speaker->delete();
+
+        if ($photoUrl) {
+            Storage::disk('public')->delete($photoUrl);
+        }
 
         return back()->with('success', 'Data narasumber berhasil dihapus.');
     }

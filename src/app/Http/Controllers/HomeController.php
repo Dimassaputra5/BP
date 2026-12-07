@@ -15,7 +15,7 @@ class HomeController extends Controller
     public function index(Request $request): InertiaResponse
     {
         $query = Event::query()
-            ->with(['category', 'schedules.speaker'])
+            ->with(['category'])
             ->withCount(['registrations' => fn ($q) => $q->where('registration_status', '!=', 'rejected')])
             ->whereIn('status', ['published', 'ongoing', 'completed']);
 
@@ -36,11 +36,11 @@ class HomeController extends Controller
         }
 
         if ($dateFrom = $request->input('date_from')) {
-            $query->whereDate('start_date', '>=', $dateFrom);
+            $query->where('start_date', '>=', $dateFrom.' 00:00:00');
         }
 
         if ($dateTo = $request->input('date_to')) {
-            $query->whereDate('start_date', '<=', $dateTo);
+            $query->where('start_date', '<=', $dateTo.' 23:59:59');
         }
 
         $events = $query->orderByDesc('start_date')->paginate(6)->withQueryString();

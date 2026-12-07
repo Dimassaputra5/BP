@@ -10,6 +10,7 @@ use App\Models\EventSchedule;
 use App\Models\Speaker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -63,6 +64,7 @@ class EventController extends Controller
     public function update(Request $request, Event $event): RedirectResponse
     {
         $validated = $this->validateEvent($request);
+        $oldBanner = $event->banner_url;
 
         if ($request->hasFile('banner')) {
             $event->banner_url = $request->file('banner')->store('banners', 'public');
@@ -73,13 +75,37 @@ class EventController extends Controller
             'is_online' => $request->boolean('is_online'),
         ])->save();
 
+        if ($oldBanner && $oldBanner !== $event->banner_url) {
+            Storage::disk('public')->delete($oldBanner);
+        }
+
         return redirect()->route('admin.events.index')
             ->with('success', 'Data kegiatan berhasil diperbarui.');
     }
 
     public function destroy(Event $event): RedirectResponse
     {
+        $event->loadMissing(['registrations.payment', 'registrations.paper']);
+        $bannerUrl = $event->banner_url;
+        $localFiles = [];
+
+        foreach ($event->registrations as $registration) {
+            if ($registration->payment?->proof_file_url) {
+                $localFiles[] = $registration->payment->proof_file_url;
+            }
+            if ($registration->paper?->file_url) {
+                $localFiles[] = $registration->paper->file_url;
+            }
+        }
+
         $event->delete();
+
+        if ($bannerUrl) {
+            Storage::disk('public')->delete($bannerUrl);
+        }
+        if ($localFiles !== []) {
+            Storage::disk('local')->delete($localFiles);
+        }
 
         return redirect()->route('admin.events.index')
             ->with('success', 'Kegiatan berhasil dihapus.');
@@ -152,11 +178,11 @@ class EventController extends Controller
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'location' => ['required', 'string', 'max:255'],
-            'meeting_url' => ['nullable', 'url', 'max:500'],
+            'meeting_url' => ['nullable', 'url', 'max:255'],
             'registration_fee' => ['required', 'numeric', 'min:0'],
             'quota' => ['required', 'integer', 'min:1'],
             'status' => ['required', 'in:draft,published,ongoing,completed,cancelled'],
-            'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
     }
 }

@@ -60,7 +60,9 @@ class RegistrationController extends Controller
         $registration->update([
             'registration_status' => $validated['registration_status'],
             'attendance_status' => $validated['attendance_status'],
-            'rejection_reason' => $validated['rejection_reason'] ?? null,
+            'rejection_reason' => array_key_exists('rejection_reason', $validated)
+                ? $validated['rejection_reason']
+                : $registration->rejection_reason,
             'verified_by' => auth()->id(),
             'verified_at' => now(),
         ]);

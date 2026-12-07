@@ -99,7 +99,7 @@ class ParticipantController extends Controller
             ]);
 
             return ['registration' => $registration];
-        });
+        }, 3);
 
         if (isset($result['error'])) {
             return back()->with('error', $result['error']);
