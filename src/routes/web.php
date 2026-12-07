@@ -48,10 +48,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profile', [ParticipantController::class, 'profile'])->name('participant.profile');
     Route::put('/profile', [ParticipantController::class, 'updateProfile'])->name('participant.profile.update');
+    Route::put('/profile/password', [ParticipantController::class, 'updatePassword'])->name('participant.profile.password');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings/check-update', [SettingsController::class, 'checkUpdate'])->name('settings.check-update');
     Route::put('/settings/app', [SettingsController::class, 'updateApp'])->middleware('role:admin')->name('settings.app.update');
+    Route::get('/settings/backup-db', [SettingsController::class, 'backupDb'])->middleware('role:admin')->name('settings.backup');
 });
 
 // Admin / Panitia Routes
@@ -93,6 +95,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     // Registrations, Payments, Papers & Certificates
     Route::get('/registrations', [AdminRegistrationController::class, 'index'])->name('registrations.index');
+    Route::post('/registrations/check-in', [AdminRegistrationController::class, 'checkIn'])->name('registrations.checkin');
     Route::patch('/registrations/{registration}/status', [AdminRegistrationController::class, 'updateStatus'])->name('registrations.status');
     Route::patch('/payments/{payment}/verify', [AdminRegistrationController::class, 'verifyPayment'])->name('payments.verify');
     Route::patch('/papers/{paper}/review', [AdminRegistrationController::class, 'reviewPaper'])->name('papers.review');

@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SettingsController extends Controller
 {
@@ -101,5 +102,19 @@ class SettingsController extends Controller
                 'message' => __('Tidak dapat memeriksa pembaruan saat offline.'),
             ]);
         }
+    }
+
+    public function backupDb(): BinaryFileResponse|RedirectResponse
+    {
+        if (config('database.default') !== 'sqlite') {
+            return back()->with('error', __('Backup langsung hanya tersedia untuk database SQLite.'));
+        }
+
+        $dbPath = (string) config('database.connections.sqlite.database');
+        if ($dbPath === '' || $dbPath === ':memory:' || ! is_file($dbPath)) {
+            return back()->with('error', __('File database SQLite tidak ditemukan.'));
+        }
+
+        return response()->download($dbPath, 'scms-backup-'.now()->format('Ymd-His').'.sqlite');
     }
 }

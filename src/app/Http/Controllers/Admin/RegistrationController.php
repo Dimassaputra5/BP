@@ -167,4 +167,31 @@ class RegistrationController extends Controller
 
         return back()->with('success', "Sertifikat {$certificate->certificate_number} berhasil diterbitkan.");
     }
+
+    public function checkIn(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'registration_code' => ['required', 'string', 'max:50'],
+        ]);
+
+        $code = strtoupper(trim($validated['registration_code']));
+        $registration = Registration::with('user')
+            ->where('registration_code', $code)
+            ->first();
+
+        if (! $registration) {
+            return back()->with('error', __('Kode registrasi tidak ditemukan.'));
+        }
+
+        if ($registration->registration_status !== 'approved') {
+            return back()->with('error', __('Pendaftaran belum disetujui (approved), tidak dapat check-in.'));
+        }
+
+        $registration->update(['attendance_status' => 'attended']);
+
+        return back()->with('success', __('Check-in berhasil untuk :name (:code).', [
+            'name' => $registration->user?->name ?? '-',
+            'code' => $registration->registration_code,
+        ]));
+    }
 }

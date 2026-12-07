@@ -238,10 +238,16 @@
                         <input type="checkbox" bind:checked={$appForm.auto_check_updates} class="h-4 w-4 rounded border-slate-300 text-indigo-700" />
                         <span>{tr.auto_check_updates_label ?? 'Periksa pembaruan otomatis saat aplikasi desktop dibuka'}</span>
                     </label>
-                    <div>
+                    <div class="flex flex-wrap items-center gap-3">
                         <button type="submit" disabled={$appForm.processing} class="scms-btn-primary py-2.5 px-5">
                             {$appForm.processing ? (tr.saving ?? 'Menyimpan...') : (tr.save_changes ?? 'Simpan Perubahan')}
                         </button>
+                        <a
+                            href="/settings/backup-db"
+                            class="scms-btn-secondary py-2.5 px-4 text-sm font-semibold"
+                        >
+                            {tr.backup_sqlite ?? 'Unduh Backup Database (.sqlite)'}
+                        </a>
                     </div>
                 </form>
             </section>

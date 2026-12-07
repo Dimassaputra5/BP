@@ -41,6 +41,16 @@
     function issueCertificate(regId) {
         router.post(`/admin/registrations/${regId}/certificate`, {}, { preserveScroll: true });
     }
+
+    let checkInCode = $state('');
+    function submitCheckIn(e) {
+        e.preventDefault();
+        if (!checkInCode.trim()) return;
+        router.post('/admin/registrations/check-in', { registration_code: checkInCode }, {
+            preserveScroll: true,
+            onSuccess: () => (checkInCode = ''),
+        });
+    }
 </script>
 
 <AppLayout title="Kelola Pendaftaran & Verifikasi — Admin">
@@ -56,6 +66,27 @@
             {tr.export_excel ?? 'Ekspor Excel (.xlsx)'}
         </a>
     </div>
+
+    <form
+        onsubmit={submitCheckIn}
+        aria-label={tr.quick_checkin ?? 'Check-in Cepat E-Ticket'}
+        class="scms-card p-4 mb-4 flex flex-wrap sm:flex-nowrap items-center gap-3"
+    >
+        <label for="checkin_code" class="text-xs font-bold uppercase tracking-wide text-slate-700 shrink-0">
+            {tr.quick_checkin ?? 'Check-in Cepat E-Ticket'}
+        </label>
+        <input
+            id="checkin_code"
+            type="text"
+            bind:value={checkInCode}
+            placeholder={tr.checkin_placeholder ?? 'Masukkan kode registrasi (mis. REG-XXXXXXXX)'}
+            required
+            class="scms-input font-mono uppercase flex-1"
+        />
+        <button type="submit" class="scms-btn-primary py-2 px-4 shrink-0">
+            {tr.checkin_btn ?? 'Tandai Hadir'}
+        </button>
+    </form>
 
     <form
         onsubmit={applyFilter}
