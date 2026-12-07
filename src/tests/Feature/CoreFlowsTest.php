@@ -12,6 +12,7 @@ use App\Models\Speaker;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -423,5 +424,95 @@ class CoreFlowsTest extends TestCase
             ->where('type', 'certificate')
             ->count();
         $this->assertSame(1, $certNotifCount);
+    }
+
+    public function test_admin_can_crud_participants_and_cannot_modify_admin_users(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-part@fst.ac.id');
+
+        // Store participant
+        $this->actingAs($admin)->post('/admin/participants', [
+            'name' => 'Mahasiswa Baru',
+            'email' => 'mhs-baru@fst.ac.id',
+            'password' => 'password123',
+            'nim_nip' => '2401010001',
+            'phone' => '081234567800',
+            'institution' => 'FST UIN',
+        ])->assertSessionHas('success');
+
+        $participant = User::where('email', 'mhs-baru@fst.ac.id')->firstOrFail();
+        $this->assertSame('participant', $participant->role);
+
+        // Index with search
+        $this->actingAs($admin)->get('/admin/participants?q=Mahasiswa')
+            ->assertOk()
+            ->assertSee('mhs-baru@fst.ac.id');
+
+        // Update participant without changing password
+        $this->actingAs($admin)->put("/admin/participants/{$participant->id}", [
+            'name' => 'Mahasiswa Updated',
+            'email' => 'mhs-baru@fst.ac.id',
+            'nim_nip' => '2401010001',
+            'phone' => '081234567800',
+            'institution' => 'FST UIN',
+        ])->assertSessionHas('success');
+        $this->assertSame('Mahasiswa Updated', $participant->fresh()->name);
+
+        // Cannot edit or delete admin user via participant endpoints
+        $this->actingAs($admin)->put("/admin/participants/{$admin->id}", [
+            'name' => 'Hacked',
+            'email' => $admin->email,
+            'nim_nip' => '000',
+            'phone' => '000',
+            'institution' => 'FST',
+        ])->assertForbidden();
+        $this->actingAs($admin)->delete("/admin/participants/{$admin->id}")->assertForbidden();
+
+        // Delete participant without registrations
+        $this->actingAs($admin)->delete("/admin/participants/{$participant->id}")
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('users', ['id' => $participant->id]);
+    }
+
+    public function test_locale_switch_updates_session_and_translations(): void
+    {
+        $this->get('/locale/en')->assertRedirect();
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Academic Seminar');
+
+        $this->get('/locale/id')->assertRedirect();
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Platform Seminar');
+    }
+
+    public function test_send_reminders_command_creates_h1_notifications_without_duplicates(): void
+    {
+        $admin = $this->makeUser('admin', 'admin-rem@fst.ac.id');
+        $participant = $this->makeUser('participant', 'peserta-rem@fst.ac.id');
+        $event = $this->makeEvent($admin, [
+            'start_date' => now()->addHours(12),
+            'end_date' => now()->addHours(16),
+            'quota' => 10,
+        ]);
+
+        Registration::create([
+            'event_id' => $event->id,
+            'user_id' => $participant->id,
+            'registration_code' => 'REG-REM-01',
+            'registration_status' => 'approved',
+            'attendance_status' => 'registered',
+        ]);
+
+        Artisan::call('scms:send-reminders');
+        Artisan::call('scms:send-reminders');
+
+        $count = Notification::where('user_id', $participant->id)
+            ->where('event_id', $event->id)
+            ->where('type', 'reminder')
+            ->count();
+
+        $this->assertSame(1, $count);
     }
 }
