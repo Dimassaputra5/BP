@@ -4,9 +4,23 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore:
+      - "**/*.md"
+      - "docker/**"
+      - "docker-compose.yml"
+      - "start.ps1"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docker/**"
+      - "docker-compose.yml"
+      - "start.ps1"
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: write
@@ -27,6 +41,13 @@ jobs:
           extensions: pdo_sqlite, sqlite3, mbstring, openssl, gd, zip, intl, fileinfo, xml
           tools: composer:v2
 
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-linux-${{ hashFiles('src/composer.lock') }}
+          restore-keys: composer-linux-
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -34,11 +55,19 @@ jobs:
           cache: npm
           cache-dependency-path: src/package-lock.json
 
-      - name: Build Svelte + Vite assets
+      - name: Build Svelte + Vite assets (once)
         working-directory: src
         run: |
           npm ci
           npm run build
+
+      - name: Upload built Vite assets for Windows job
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vite-build
+          path: src/public/build
+          retention-days: 1
 
       - name: Install PHP dependencies & run feature tests
         working-directory: src
@@ -51,7 +80,7 @@ jobs:
   build-windows-exe:
     name: Build Windows EXE (Tauri v2)
     needs: test
-    if: github.event_name != 'pull_request'
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
 
     steps:
@@ -65,10 +94,12 @@ jobs:
           extensions: pdo_sqlite, sqlite3, mbstring, openssl, gd, zip, intl, fileinfo, xml
           tools: composer:v2
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+      - name: Cache Composer packages (Windows)
+        uses: actions/cache@v4
         with:
-          node-version: "22"
+          path: ~\AppData\Local\Composer
+          key: composer-windows-${{ hashFiles('src/composer.lock') }}
+          restore-keys: composer-windows-
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -77,17 +108,30 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: "./desktop/src-tauri -> target"
+          cache-on-failure: true
 
-      - name: Stage Laravel + Svelte production bundle
+      - name: Install prebuilt Tauri CLI (no Node.js needed)
+        uses: taiki-e/install-action@tauri-cli
+
+      - name: Stage Laravel production bundle
         shell: pwsh
         run: |
           $stage = "desktop/src-tauri/resources/src"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          robocopy src $stage /E /XD vendor node_modules tests public\build public\hot public\storage /XF .env | Out-Null
+          robocopy src $stage /E /MT:8 /XD vendor node_modules tests public\build public\hot public\storage /XF .env | Out-Null
           if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
           $global:LASTEXITCODE = 0
 
-          Push-Location $stage
+      - name: Download prebuilt Vite assets
+        uses: actions/download-artifact@v4
+        with:
+          name: vite-build
+          path: desktop/src-tauri/resources/src/public/build
+
+      - name: Install Composer prod deps & seed SQLite
+        shell: pwsh
+        run: |
+          Push-Location "desktop/src-tauri/resources/src"
           Copy-Item .env.example .env -Force
           (Get-Content .env) `
             -replace '^APP_ENV=.*', 'APP_ENV=production' `
@@ -98,11 +142,6 @@ jobs:
             -replace '^MAIL_MAILER=.*', 'MAIL_MAILER=log' | Set-Content .env
 
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-          npm ci
-          npm run build
-          Remove-Item -Recurse -Force node_modules
-          if (Test-Path public/hot) { Remove-Item public/hot -Force }
-
           New-Item -ItemType File -Force -Path database/database.sqlite | Out-Null
           php artisan key:generate --force
           php artisan migrate:fresh --seed --force
@@ -110,16 +149,35 @@ jobs:
           php artisan view:cache
           Pop-Location
 
-      - name: Bundle portable PHP 8.4 runtime
+      - name: Bundle slimmed portable PHP 8.4 runtime
         shell: pwsh
         run: |
           $phpExe = (Get-Command php).Source
           $phpRoot = Split-Path $phpExe -Parent
           $phpDest = "desktop/src-tauri/resources/php"
-          New-Item -ItemType Directory -Force -Path $phpDest | Out-Null
-          robocopy $phpRoot $phpDest /E | Out-Null
-          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
-          $global:LASTEXITCODE = 0
+          $extDest = "$phpDest/ext"
+          New-Item -ItemType Directory -Force -Path $extDest | Out-Null
+
+          # Copy only php.exe, core DLLs, and required extensions
+          Copy-Item "$phpRoot/php.exe" $phpDest -Force
+          Get-ChildItem "$phpRoot/*.dll" | Copy-Item -Destination $phpDest -Force
+
+          $neededExts = @(
+            "php_pdo_sqlite.dll",
+            "php_sqlite3.dll",
+            "php_mbstring.dll",
+            "php_openssl.dll",
+            "php_gd.dll",
+            "php_zip.dll",
+            "php_intl.dll",
+            "php_fileinfo.dll"
+          )
+          foreach ($ext in $neededExts) {
+            $srcExt = Join-Path "$phpRoot/ext" $ext
+            if (Test-Path $srcExt) {
+              Copy-Item $srcExt $extDest -Force
+            }
+          }
 
           @"
           extension_dir = "ext"
@@ -137,53 +195,35 @@ jobs:
           date.timezone = Asia/Jakarta
           "@ | Set-Content "$phpDest/php.ini"
 
-      - name: Generate Tauri application icons
-        working-directory: desktop
+      - name: Build Windows installer with Tauri v2
+        working-directory: desktop/src-tauri
         shell: pwsh
         run: |
-          npm install
-          Add-Type -AssemblyName System.Drawing
-          $bmp = New-Object System.Drawing.Bitmap(512, 512)
-          $g = [System.Drawing.Graphics]::FromImage($bmp)
-          $g.Clear([System.Drawing.Color]::FromArgb(255, 30, 58, 138))
-          $font = New-Object System.Drawing.Font("Segoe UI", 160, [System.Drawing.FontStyle]::Bold)
-          $brush = [System.Drawing.Brushes]::White
-          $sf = New-Object System.Drawing.StringFormat
-          $sf.Alignment = [System.Drawing.StringAlignment]::Center
-          $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
-          $g.DrawString("FST", $font, $brush, (New-Object System.Drawing.RectangleF(0, 0, 512, 512)), $sf)
-          $bmp.Save("app-icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $g.Dispose()
-          $bmp.Dispose()
-          npx tauri icon app-icon.png
-          Remove-Item app-icon.png -Force
-
-      - name: Build Windows EXE/MSI with Tauri v2
-        working-directory: desktop
-        run: npm run build:win
+          $bundles = if ("${{ github.ref }}".StartsWith("refs/tags/v")) { "nsis,msi" } else { "nsis" }
+          cargo tauri build --target x86_64-pc-windows-msvc --bundles $bundles
 
       - name: Rename release installers
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path desktop/release | Out-Null
-          $nsis = Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
-          $msi = Get-ChildItem desktop/src-tauri/target/release/bundle/msi/*.msi | Select-Object -First 1
-          Copy-Item $nsis.FullName "desktop/release/SCMS-FST-Windows-Setup.exe" -Force
-          Copy-Item $msi.FullName "desktop/release/SCMS-FST-Windows.msi" -Force
+          $nsis = Get-ChildItem desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe | Select-Object -First 1
+          if ($nsis) {
+            Copy-Item $nsis.FullName "desktop/release/SCMS-FST-Windows-Setup.exe" -Force
+          }
+          $msi = Get-ChildItem desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($msi) {
+            Copy-Item $msi.FullName "desktop/release/SCMS-FST-Windows.msi" -Force
+          }
 
       - name: Upload Windows EXE Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: scms-fst-windows-tauri
-          path: |
-            desktop/release/SCMS-FST-Windows-Setup.exe
-            desktop/release/SCMS-FST-Windows.msi
+          path: desktop/release/*
           if-no-files-found: error
 
       - name: Attach EXE/MSI to GitHub Release (on v* tags)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            desktop/release/SCMS-FST-Windows-Setup.exe
-            desktop/release/SCMS-FST-Windows.msi
+          files: desktop/release/*
