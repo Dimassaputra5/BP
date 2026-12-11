@@ -1,6 +1,6 @@
 [package]
 name = "scms-fst-desktop"
-version = "1.4.0"
+version = "1.5.0"
 description = "SCMS Fakultas Sains dan Teknologi — Offline Standalone Windows App"
 authors = ["FST"]
 edition = "2021"
