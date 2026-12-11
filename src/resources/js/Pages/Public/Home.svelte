@@ -27,8 +27,7 @@
 </script>
 
 <AppLayout>
-    <section class="relative overflow-hidden rounded-2xl bg-indigo-950 text-white px-6 py-8 sm:px-10 sm:py-11 mb-7 shadow-[0_6px_24px_-8px_rgba(30,27,75,0.35)]">
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(99,102,241,0.35),transparent_55%)]" aria-hidden="true"></div>
+    <section class="scms-hero relative overflow-hidden rounded-2xl bg-slate-900 dark:bg-slate-900 text-white px-6 py-8 sm:px-10 sm:py-11 mb-7 border border-slate-800 shadow-[0_6px_24px_-8px_rgba(15,23,42,0.28)]">
         <div class="relative max-w-3xl">
             <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
                 {tr.hero_title ?? 'Platform Seminar & Konferensi Akademik'}
@@ -47,7 +46,7 @@
         class="scms-card p-4 sm:p-5 mb-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end"
     >
         <div class="sm:col-span-2">
-            <label for="filter-q" class="block text-xs font-semibold text-slate-700 mb-1">Pencarian</label>
+            <label for="filter-q" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Pencarian</label>
             <input
                 id="filter-q"
                 type="text"
@@ -58,7 +57,7 @@
         </div>
 
         <div>
-            <label for="filter-category" class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+            <label for="filter-category" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Kategori</label>
             <select id="filter-category" bind:value={category_id} class="scms-input">
                 <option value="">{tr.all_categories ?? 'Semua Kategori'}</option>
                 {#each categories as category}
@@ -68,7 +67,7 @@
         </div>
 
         <div>
-            <label for="filter-speaker" class="block text-xs font-semibold text-slate-700 mb-1">Narasumber</label>
+            <label for="filter-speaker" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Narasumber</label>
             <select id="filter-speaker" bind:value={speaker_id} class="scms-input">
                 <option value="">{tr.all_speakers ?? 'Semua Narasumber'}</option>
                 {#each speakers as speaker}
@@ -78,7 +77,7 @@
         </div>
 
         <div>
-            <label for="filter-date" class="block text-xs font-semibold text-slate-700 mb-1">Mulai Tanggal</label>
+            <label for="filter-date" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mulai Tanggal</label>
             <input id="filter-date" type="date" bind:value={date_from} class="scms-input tabular-nums" />
         </div>
 
@@ -94,25 +93,33 @@
 
     {#if !events.data || events.data.length === 0}
         <div class="scms-card p-12 text-center">
-            <p class="text-base font-semibold text-slate-800 mb-1">{tr.no_events ?? 'Belum ada kegiatan yang sesuai.'}</p>
-            <p class="text-sm text-slate-600 mb-4">Coba ubah kata kunci atau reset filter pencarian Anda.</p>
+            <p class="text-base font-semibold text-slate-800 dark:text-slate-200 mb-1">{tr.no_events ?? 'Belum ada kegiatan yang sesuai.'}</p>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Coba ubah kata kunci atau reset filter pencarian Anda.</p>
             <button type="button" onclick={resetFilter} class="scms-btn-secondary text-xs py-2">
                 {tr.reset ?? 'Reset Filter'}
             </button>
         </div>
     {:else}
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {#each events.data as event}
-                <article class="scms-card overflow-hidden hover:shadow-[0_10px_24px_-10px_rgba(15,23,42,0.14)] hover:border-slate-300/90 transition-all flex flex-col">
-                    <div class="h-44 bg-slate-100 relative overflow-hidden">
+            {#each events.data as event, idx}
+                <article class="scms-card overflow-hidden hover:shadow-[0_10px_24px_-10px_rgba(15,23,42,0.14)] hover:border-slate-300/90 dark:hover:border-slate-700 transition-all flex flex-col">
+                    <div class="h-44 bg-slate-100 dark:bg-slate-800 relative overflow-hidden">
                         {#if event.banner_url}
-                            <img src="/storage/{event.banner_url}" alt={event.title} loading="lazy" class="w-full h-full object-cover" />
+                            <img
+                                src="/storage/{event.banner_url}"
+                                alt={event.title}
+                                width="640"
+                                height="360"
+                                loading={idx < 2 ? 'eager' : 'lazy'}
+                                fetchpriority={idx === 0 ? 'high' : undefined}
+                                class="w-full h-full object-cover"
+                            />
                         {:else}
-                            <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-50 via-slate-50 to-indigo-100/80 text-indigo-800 font-bold uppercase text-xs tracking-widest">
+                            <div class="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-slate-800 scms-accent-link font-bold uppercase text-xs tracking-widest">
                                 {event.event_type}
                             </div>
                         {/if}
-                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/95 text-indigo-800 border border-indigo-100 shadow-xs">
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/95 dark:bg-slate-900/95 scms-accent-link border border-slate-200/80 dark:border-slate-700 shadow-xs">
                             {event.category?.localized_name}
                         </span>
                         <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums shadow-xs {Number(event.registration_fee) > 0 ? 'bg-amber-800 text-white' : 'bg-emerald-700 text-white'}">
@@ -121,27 +128,27 @@
                     </div>
 
                     <div class="p-5 flex-1 flex flex-col">
-                        <h2 class="font-bold text-lg text-slate-900 line-clamp-2 leading-snug mb-1.5">
-                            <Link href="/events/{event.slug}" class="hover:text-indigo-700 transition-colors">
+                        <h2 class="font-bold text-lg text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug mb-1.5">
+                            <Link href="/events/{event.slug}" class="hover:underline">
                                 {event.title}
                             </Link>
                         </h2>
                         {#if event.theme}
-                            <p class="text-xs text-indigo-700 font-medium mb-2 line-clamp-1">{event.theme}</p>
+                            <p class="text-xs scms-accent-link font-medium mb-2 line-clamp-1">{event.theme}</p>
                         {/if}
-                        <p class="text-sm text-slate-600 line-clamp-2 mb-4 leading-relaxed">{event.description}</p>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-2 mb-4 leading-relaxed">{event.description}</p>
 
-                        <dl class="mt-auto space-y-1.5 text-xs text-slate-600 border-t border-slate-100 pt-3.5 tabular-nums">
+                        <dl class="mt-auto space-y-1.5 text-xs text-slate-600 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-3.5 tabular-nums">
                             <div class="flex gap-1.5">
-                                <dt class="font-semibold text-slate-700 shrink-0">Tanggal:</dt>
+                                <dt class="font-semibold text-slate-700 dark:text-slate-300 shrink-0">Tanggal:</dt>
                                 <dd>{formatDateTime(event.start_date)} WIB</dd>
                             </div>
                             <div class="flex gap-1.5">
-                                <dt class="font-semibold text-slate-700 shrink-0">Lokasi:</dt>
+                                <dt class="font-semibold text-slate-700 dark:text-slate-300 shrink-0">Lokasi:</dt>
                                 <dd class="truncate">{event.location}</dd>
                             </div>
                             <div class="flex gap-1.5">
-                                <dt class="font-semibold text-slate-700 shrink-0">Peserta:</dt>
+                                <dt class="font-semibold text-slate-700 dark:text-slate-300 shrink-0">Peserta:</dt>
                                 <dd>{event.registrations_count ?? 0} / {event.quota}</dd>
                             </div>
                         </dl>

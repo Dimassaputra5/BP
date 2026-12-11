@@ -1,9 +1,10 @@
 <script>
-    import { Link, router } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
     import AppLayout from '../../../Layouts/AppLayout.svelte';
     import { toDateTimeLocal } from '../../../utils/format';
 
     let { event = null, categories = [] } = $props();
+    const formErrors = $derived($page.props.errors ?? {});
     const isEdit = $derived(Boolean(event?.id));
 
     let title = $state(event?.title ?? '');
@@ -56,21 +57,22 @@
     }
 </script>
 
-<AppLayout title="{isEdit ? 'Edit' : 'Buat'} Kegiatan — Admin">
+<AppLayout title="{isEdit ? 'Edit' : 'Buat'} Kegiatan | Admin">
     <div class="max-w-3xl mx-auto">
         <div class="mb-4">
-            <Link href="/admin/events" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-700 transition-colors">
+            <Link href="/admin/events" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-[var(--scms-accent-text,#4338ca)] dark:text-[var(--scms-accent-text-dark,#a5b4fc)] transition-colors">
                 <span aria-hidden="true">&larr;</span> Kembali ke Kelola Kegiatan
             </Link>
         </div>
 
         <div class="scms-card p-6 sm:p-8">
-            <h1 class="text-2xl font-bold text-slate-900 mb-6">{isEdit ? 'Edit Kegiatan' : 'Buat Kegiatan Baru'}</h1>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-6">{isEdit ? 'Edit Kegiatan' : 'Buat Kegiatan Baru'}</h1>
 
             <form onsubmit={submit} class="space-y-4">
                 <div>
                     <label class="scms-label" for="title">Judul Kegiatan</label>
-                    <input id="title" type="text" bind:value={title} required class="scms-input" />
+                    <input id="title" type="text" bind:value={title} required aria-invalid={Boolean(formErrors.title)} aria-describedby={formErrors.title ? 'title-error' : undefined} class="scms-input" />
+                    {#if formErrors.title}<p id="title-error" role="alert" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{formErrors.title}</p>{/if}
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -128,12 +130,13 @@
                     </div>
                     <div>
                         <label class="scms-label" for="meeting_url">Link Meeting Online (opsional)</label>
-                        <input id="meeting_url" type="url" bind:value={meeting_url} class="scms-input" />
+                        <input id="meeting_url" type="url" bind:value={meeting_url} aria-invalid={Boolean(formErrors.meeting_url)} aria-describedby={formErrors.meeting_url ? 'meeting_url-error' : undefined} class="scms-input" />
+                        {#if formErrors.meeting_url}<p id="meeting_url-error" role="alert" class="mt-1 text-xs text-rose-600 dark:text-rose-400">{formErrors.meeting_url}</p>{/if}
                     </div>
                 </div>
 
-                <label class="inline-flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
-                    <input type="checkbox" bind:checked={is_online} class="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+                <label class="inline-flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                    <input type="checkbox" bind:checked={is_online} class="h-4 w-4 rounded border-slate-300 text-[var(--scms-accent-text,#4338ca)] dark:text-[var(--scms-accent-text-dark,#a5b4fc)]" />
                     <span>Kegiatan dilaksanakan secara Online</span>
                 </label>
 
@@ -150,18 +153,18 @@
 
                 <div>
                     <label class="scms-label" for="banner">
-                        Banner Kegiatan (opsional) <span class="text-xs font-normal text-slate-600">(JPG, PNG, WEBP — maks. 5 MB)</span>
+                        Banner Kegiatan (opsional) <span class="text-xs font-normal text-slate-600 dark:text-slate-400">(JPG, PNG, WEBP, maks. 5 MB)</span>
                     </label>
                     <input
                         id="banner"
                         type="file"
                         accept="image/*"
                         onchange={(e) => (bannerFile = e.currentTarget.files?.[0] ?? null)}
-                        class="block w-full text-xs text-slate-700 bg-white border border-slate-300 rounded-lg p-1.5 cursor-pointer file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-700 file:text-white hover:file:bg-indigo-800 file:cursor-pointer"
+                        class="block w-full text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 rounded-lg p-1.5 cursor-pointer file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-[var(--scms-accent)] file:text-white hover:file:bg-[var(--scms-accent-hover)] file:cursor-pointer"
                     />
                 </div>
 
-                <div class="flex flex-wrap gap-3 pt-3 border-t border-slate-100">
+                <div class="flex flex-wrap gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <button type="submit" disabled={processing} class="scms-btn-primary px-5">
                         {processing ? 'Menyimpan...' : 'Simpan Kegiatan'}
                     </button>

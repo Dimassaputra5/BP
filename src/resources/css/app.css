@@ -26,69 +26,116 @@
         accent-color: var(--scms-accent, #4338ca);
         --scms-accent: #4338ca;
         --scms-accent-hover: #3730a3;
+        --scms-accent-tint: #eef2ff;
+        --scms-accent-tint-dark: rgba(67, 56, 202, 0.24);
+        --scms-accent-text: #4338ca;
+        --scms-accent-text-dark: #a5b4fc;
+        --scms-accent-border: #c7d2fe;
     }
 
     html[data-accent="emerald"] {
         --scms-accent: #047857;
         --scms-accent-hover: #065f46;
+        --scms-accent-tint: #ecfdf5;
+        --scms-accent-tint-dark: rgba(4, 120, 87, 0.24);
+        --scms-accent-text: #047857;
+        --scms-accent-text-dark: #6ee7b7;
+        --scms-accent-border: #a7f3d0;
     }
 
     html[data-accent="amber"] {
         --scms-accent: #b45309;
         --scms-accent-hover: #92400e;
+        --scms-accent-tint: #fffbeb;
+        --scms-accent-tint-dark: rgba(180, 83, 9, 0.24);
+        --scms-accent-text: #b45309;
+        --scms-accent-text-dark: #fcd34d;
+        --scms-accent-border: #fde68a;
     }
 
     html[data-accent="slate"] {
         --scms-accent: #334155;
         --scms-accent-hover: #1e293b;
+        --scms-accent-tint: #f1f5f9;
+        --scms-accent-tint-dark: rgba(148, 163, 184, 0.2);
+        --scms-accent-text: #334155;
+        --scms-accent-text-dark: #cbd5e1;
+        --scms-accent-border: #cbd5e1;
     }
 
     body {
         font-family: var(--font-sans);
         background-color: var(--color-canvas);
         color: #1e293b;
-        caret-color: #4338ca;
+        caret-color: var(--scms-accent, #4338ca);
         text-rendering: optimizeLegibility;
     }
 
     html.dark body {
-        background-color: #0f172a;
-        color: #e2e8f0;
-    }
-
-    html.dark header,
-    html.dark footer {
-        background-color: #1e293b;
-        border-color: #334155;
-        color: #e2e8f0;
+        background-color: #020617;
+        color: #f1f5f9;
     }
 
     html.dark .scms-card {
-        background-color: #1e293b;
-        border-color: #334155;
-        color: #e2e8f0;
+        background-color: #0f172a;
+        border-color: #1e293b;
+        color: #f1f5f9;
+    }
+
+    html.dark .scms-label {
+        color: #cbd5e1;
     }
 
     html.dark .scms-input {
-        background-color: #0f172a;
-        border-color: #475569;
+        background-color: #020617;
+        border-color: #334155;
         color: #f1f5f9;
+    }
+
+    html.dark .scms-input::placeholder {
+        color: #94a3b8;
+    }
+
+    html.dark .scms-input:hover:not(:disabled) {
+        border-color: #475569;
+    }
+
+    html.dark .scms-input:disabled {
+        background-color: #1e293b;
+        color: #94a3b8;
     }
 
     html.dark .scms-btn-secondary {
-        background-color: #334155;
-        border-color: #475569;
+        background-color: #1e293b;
+        border-color: #334155;
         color: #f1f5f9;
     }
 
-    html.dark .scms-table th {
-        background-color: #0f172a;
+    html.dark .scms-btn-secondary:hover:not(:disabled) {
+        background-color: #334155;
+        border-color: #475569;
+    }
+
+    html.dark .scms-table thead {
+        background-color: #020617;
         color: #cbd5e1;
-        border-color: #334155;
+        border-color: #1e293b;
+    }
+
+    html.dark .scms-table tbody {
+        border-color: #1e293b;
+    }
+
+    html.dark .scms-table tbody tr {
+        border-color: #1e293b;
+    }
+
+    html.dark .scms-table tbody tr:hover {
+        background-color: rgba(30, 41, 59, 0.6);
     }
 
     html.dark .scms-table td {
-        border-color: #334155;
+        border-color: #1e293b;
         color: #e2e8f0;
     }
 
@@ -103,14 +150,23 @@
     }
 
     ::selection {
-        background-color: #e0e7ff;
-        color: #1e1b4b;
+        background-color: var(--scms-accent-tint, #e0e7ff);
+        color: var(--scms-accent-text, #1e1b4b);
+    }
+
+    html.dark ::selection {
+        background-color: var(--scms-accent-tint-dark, rgba(67, 56, 202, 0.35));
+        color: #f8fafc;
     }
 
     /* Accessible, consistent keyboard focus indicator across all interactive elements */
     :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-        outline: 2px solid #4338ca;
+        outline: 2px solid var(--scms-accent, #4338ca);
         outline-offset: 2px;
+    }
+
+    html.dark :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline-color: var(--scms-accent-text-dark, #a5b4fc);
     }
 
     /* Subtle themed scrollbars */
@@ -132,6 +188,18 @@
         background: #94a3b8;
     }
 
+    html.dark ::-webkit-scrollbar-track {
+        background: #0f172a;
+    }
+
+    html.dark ::-webkit-scrollbar-thumb {
+        background: #334155;
+    }
+
+    html.dark ::-webkit-scrollbar-thumb:hover {
+        background: #475569;
+    }
+
     @media (prefers-reduced-motion: reduce) {
         html {
             scroll-behavior: auto;
@@ -145,7 +213,12 @@
 
 @layer components {
     .scms-input {
-        @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed;
+        @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed;
+    }
+
+    .scms-input:focus {
+        border-color: var(--scms-accent, #4338ca);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--scms-accent, #4338ca) 18%, transparent);
     }
 
     .scms-card {
@@ -192,4 +265,244 @@
     .scms-table td {
         @apply py-3.5 px-4 first:pl-5 last:pr-5 align-middle;
     }
+
+    .scms-accent-bg {
+        background-color: var(--scms-accent, #4338ca);
+        color: #ffffff;
+    }
+
+    .scms-accent-bg:hover {
+        background-color: var(--scms-accent-hover, #3730a3);
+    }
+
+    .scms-accent-link {
+        color: var(--scms-accent-text, #4338ca);
+    }
+
+    html.dark .scms-accent-link {
+        color: var(--scms-accent-text-dark, #a5b4fc);
+    }
+
+    .scms-accent-active {
+        background-color: var(--scms-accent-tint, #eef2ff);
+        color: var(--scms-accent-text, #4338ca);
+    }
+
+    html.dark .scms-accent-active {
+        background-color: var(--scms-accent-tint-dark, rgba(67, 56, 202, 0.24));
+        color: var(--scms-accent-text-dark, #a5b4fc);
+    }
 }
+
+/* Neo-Brutalism UI Style (aturan-ui-neo-brutalism.md) — unlayered to override utility classes cleanly */
+html[data-ui-style="brutalism"] {
+        --brutal-canvas: #F7F4EA;
+        --brutal-surface: #FFFFFF;
+        --brutal-ink: #171717;
+        --brutal-accent: #D7FF3F;
+        --brutal-accent-hover: #C8F02E;
+        --brutal-cobalt: #315BFF;
+        --brutal-coral: #FF6B5E;
+        --brutal-font-display: 'Space Grotesk', 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    }
+
+    html.dark[data-ui-style="brutalism"] {
+        --brutal-canvas: #141414;
+        --brutal-surface: #1F1F1F;
+        --brutal-ink: #F7F4EA;
+        --brutal-cobalt: #7896FF;
+    }
+
+    html[data-ui-style="brutalism"] body,
+    html[data-ui-style="brutalism"] body > div,
+    html[data-ui-style="brutalism"] body > div > div {
+        background-color: var(--brutal-canvas);
+        color: var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 3px dashed var(--brutal-cobalt);
+        outline-offset: 4px;
+    }
+
+    html[data-ui-style="brutalism"] header {
+        backdrop-filter: none;
+        background-color: var(--brutal-surface);
+        border-bottom: 3px solid var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] footer {
+        background-color: var(--brutal-surface);
+        border-top: 3px solid var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] h1,
+    html[data-ui-style="brutalism"] h2,
+    html[data-ui-style="brutalism"] h3,
+    html[data-ui-style="brutalism"] h4 {
+        font-family: var(--brutal-font-display);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+    }
+
+    html[data-ui-style="brutalism"] main h1 {
+        font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+        line-height: 1.12;
+    }
+
+    html[data-ui-style="brutalism"] .scms-hero h1 {
+        font-size: clamp(2rem, 4.4vw, 3.25rem);
+        line-height: 1.08;
+    }
+
+    html[data-ui-style="brutalism"] .scms-card {
+        background-color: var(--brutal-surface);
+        border-radius: 4px;
+        border: 3px solid var(--brutal-ink);
+        box-shadow: 6px 6px 0 0 var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] .scms-input {
+        background-color: var(--brutal-surface);
+        color: var(--brutal-ink);
+        border-radius: 4px;
+        border: 2px solid var(--brutal-ink);
+        box-shadow: 2px 2px 0 0 var(--brutal-ink);
+        transition: box-shadow 150ms ease, border-color 150ms ease;
+    }
+
+    html[data-ui-style="brutalism"] .scms-input:focus {
+        border-color: var(--brutal-cobalt);
+        box-shadow: 4px 4px 0 0 var(--brutal-cobalt);
+    }
+
+    html[data-ui-style="brutalism"] .scms-btn-primary {
+        font-family: var(--brutal-font-display);
+        background-color: var(--brutal-accent);
+        color: #171717;
+        border-radius: 4px;
+        border: 3px solid var(--brutal-ink);
+        box-shadow: 4px 4px 0 0 var(--brutal-ink);
+        font-weight: 700;
+        transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    }
+
+    html[data-ui-style="brutalism"] .scms-btn-primary:hover:not(:disabled) {
+        background-color: var(--brutal-accent-hover);
+        transform: translate(2px, 2px);
+        box-shadow: 2px 2px 0 0 var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] .scms-btn-primary:active:not(:disabled) {
+        transform: translate(4px, 4px);
+        box-shadow: 0 0 0 0 var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] .scms-btn-secondary {
+        font-family: var(--brutal-font-display);
+        background-color: var(--brutal-surface);
+        color: var(--brutal-ink);
+        border-radius: 4px;
+        border: 3px solid var(--brutal-ink);
+        box-shadow: 4px 4px 0 0 var(--brutal-ink);
+        font-weight: 700;
+        transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    }
+
+    html[data-ui-style="brutalism"] .scms-btn-secondary:hover:not(:disabled) {
+        background-color: var(--brutal-canvas);
+        transform: translate(2px, 2px);
+        box-shadow: 2px 2px 0 0 var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] .scms-btn-secondary:active:not(:disabled) {
+        transform: translate(4px, 4px);
+        box-shadow: 0 0 0 0 var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] .scms-btn-primary:disabled,
+    html[data-ui-style="brutalism"] .scms-btn-secondary:disabled {
+        opacity: 0.55;
+        transform: none;
+        box-shadow: 2px 2px 0 0 var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] .scms-accent-bg {
+        background-color: var(--brutal-accent);
+        color: #171717;
+        border: 2px solid var(--brutal-ink);
+        border-radius: 4px;
+        font-weight: 700;
+    }
+
+    html[data-ui-style="brutalism"] .scms-accent-bg:hover {
+        background-color: var(--brutal-accent-hover);
+    }
+
+    html[data-ui-style="brutalism"] .scms-accent-active {
+        background-color: var(--brutal-accent);
+        color: #171717;
+        border: 2px solid var(--brutal-ink);
+        border-radius: 4px;
+        font-weight: 700;
+    }
+
+    html[data-ui-style="brutalism"] .scms-accent-link {
+        color: var(--brutal-cobalt);
+        font-weight: 700;
+    }
+
+    html[data-ui-style="brutalism"] .scms-table thead {
+        background-color: var(--brutal-canvas);
+        border-top: 3px solid var(--brutal-ink);
+        border-bottom: 3px solid var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] .scms-table th {
+        font-family: var(--brutal-font-display);
+        color: var(--brutal-ink);
+        font-weight: 700;
+    }
+
+    html[data-ui-style="brutalism"] .scms-table td {
+        border-bottom: 2px solid var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] [role="dialog"] {
+        background-color: var(--brutal-surface);
+        border-radius: 4px;
+        border: 3px solid var(--brutal-ink);
+        box-shadow: 6px 6px 0 0 var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] .scms-hero {
+        background-color: #315BFF;
+        color: #FFFFFF;
+        border-radius: 4px;
+        border: 3px solid var(--brutal-ink);
+        box-shadow: 6px 6px 0 0 var(--brutal-ink);
+    }
+
+    html[data-ui-style="brutalism"] .scms-hero p {
+        color: #F7F4EA;
+    }
+
+    html[data-ui-style="brutalism"] .rounded-full {
+        border-radius: 4px;
+    }
+
+    @media (max-width: 640px) {
+        html[data-ui-style="brutalism"] .scms-card,
+        html[data-ui-style="brutalism"] .scms-hero {
+            box-shadow: 4px 4px 0 0 var(--brutal-ink);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html[data-ui-style="brutalism"] .scms-btn-primary:hover:not(:disabled),
+        html[data-ui-style="brutalism"] .scms-btn-secondary:hover:not(:disabled),
+        html[data-ui-style="brutalism"] .scms-btn-primary:active:not(:disabled),
+        html[data-ui-style="brutalism"] .scms-btn-secondary:active:not(:disabled) {
+            transform: none;
+        }
+    }
